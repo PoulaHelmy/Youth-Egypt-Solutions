@@ -1,9 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import { useGetDashboardSummary } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Flame, Target, Trophy, Activity, ArrowRight, Timer, Zap } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Flame, Target, Trophy, Activity, ArrowRight, Timer, Zap, TrendingUp } from "lucide-react";
 import { Link } from "wouter";
 import AppLayout from "@/components/AppLayout";
+import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
 
 const WISDOM = [
   { ar: "من جد وجد، ومن زرع حصد", en: "Whoever strives will find, whoever plants will harvest" },
@@ -13,190 +15,301 @@ const WISDOM = [
   { ar: "العقل زينة والأدب مكسبه", en: "The mind is an ornament, and manners are its gain" },
   { ar: "ابدأ ولو كانت البداية صعبة", en: "Start, even if the beginning is hard" },
   { ar: "التكرار يعلّم الشطار", en: "Repetition teaches the clever ones" },
-  { ar: "اللي بيزرع الخير بيحصد الخير", en: "He who sows good will always reap good" },
+];
+
+const DAYS_AR = ["أح", "اث", "ثل", "أر", "خم", "جم", "سب"];
+const CHART_DATA = [
+  { day: "Sat", val: 40 }, { day: "Sun", val: 65 }, { day: "Mon", val: 35 },
+  { day: "Tue", val: 80 }, { day: "Wed", val: 55 }, { day: "Thu", val: 90 },
+  { day: "Fri", val: 70 },
+];
+
+function CountUp({ target, duration = 1600 }: { target: number; duration?: number }) {
+  const [count, setCount] = useState(0);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current || target === 0) { setCount(target); return; }
+    started.current = true;
+    let start: number | null = null;
+    const step = (ts: number) => {
+      if (!start) start = ts;
+      const progress = Math.min((ts - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(eased * target));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [target, duration]);
+
+  return <>{count}</>;
+}
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  visible: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.5, ease: [0.22,1,0.36,1] } }),
+};
+
+const STAT_CARDS = (summary: any) => [
+  {
+    label: "Current Streak",
+    labelAr: "أيام متتالية",
+    value: summary.currentStreak,
+    unit: "days",
+    icon: Flame,
+    iconColor: "text-orange-400",
+    iconBg: "bg-orange-500/10",
+    glowColor: "from-orange-500/20 to-transparent",
+    accentColor: "text-orange-400",
+  },
+  {
+    label: "Done Today",
+    labelAr: "عادات اليوم",
+    value: summary.completedToday,
+    unit: `/ ${summary.totalHabits}`,
+    icon: Target,
+    iconColor: "text-violet-400",
+    iconBg: "bg-violet-500/10",
+    glowColor: "from-violet-500/20 to-transparent",
+    accentColor: "text-violet-400",
+  },
+  {
+    label: "Total Points",
+    labelAr: "نقطة مكتسبة",
+    value: summary.totalPoints,
+    unit: "pts",
+    icon: Trophy,
+    iconColor: "text-amber-400",
+    iconBg: "bg-amber-500/10",
+    glowColor: "from-amber-500/20 to-transparent",
+    accentColor: "text-amber-400",
+  },
+  {
+    label: "Active Challenges",
+    labelAr: "تحديات جارية",
+    value: summary.activeChallenges,
+    unit: "",
+    icon: Activity,
+    iconColor: "text-blue-400",
+    iconBg: "bg-blue-500/10",
+    glowColor: "from-blue-500/20 to-transparent",
+    accentColor: "text-blue-400",
+  },
+];
+
+const COMMUNITY = [
+  { value: "10,847", label: "Egyptians Awakened", ar: "مصري صحوا", emoji: "🇪🇬", color: "text-green-400" },
+  { value: "248k+", label: "Hours Reclaimed", ar: "ساعة استُرجعت", emoji: "⏰", color: "text-blue-400" },
+  { value: "32k+", label: "Challenges Done", ar: "تحدي تم", emoji: "🏆", color: "text-amber-400" },
+  { value: "1.2M+", label: "Habits Logged", ar: "عادة سُجّلت", emoji: "✅", color: "text-violet-400" },
 ];
 
 export default function Dashboard() {
   const { data: summary, isLoading, error } = useGetDashboardSummary();
-  const wisdomIdx = new Date().getDay() % WISDOM.length;
-  const wisdom = WISDOM[wisdomIdx];
+  const wisdom = WISDOM[new Date().getDay() % WISDOM.length];
 
   return (
     <AppLayout>
-      <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
-        {/* Wisdom of the Day */}
-        <div className="rounded-2xl bg-primary/5 border border-primary/15 px-6 py-4 flex flex-col md:flex-row md:items-center gap-3">
-          <div className="shrink-0 w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-            <span className="text-xl">🌙</span>
+      <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-6">
+
+        {/* Wisdom banner */}
+        <motion.div
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22,1,0.36,1] }}
+          className="relative overflow-hidden rounded-2xl glass border border-primary/15 px-5 py-4 flex flex-col md:flex-row md:items-center gap-3"
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/8 to-transparent pointer-events-none" />
+          <div className="relative shrink-0 w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-lg">🌙</div>
+          <div className="relative flex-1 min-w-0">
+            <p className="font-arabic text-base font-black text-primary leading-snug" dir="rtl">"{wisdom.ar}"</p>
+            <p className="text-xs text-muted-foreground italic mt-0.5">"{wisdom.en}"</p>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-arabic text-lg font-black text-primary leading-snug" dir="rtl">"{wisdom.ar}"</p>
-            <p className="text-sm text-muted-foreground italic mt-0.5">"{wisdom.en}"</p>
-          </div>
-          <div className="shrink-0">
-            <span className="text-xs font-bold text-primary/60 uppercase tracking-wider">حكمة اليوم</span>
-          </div>
-        </div>
+          <span className="relative shrink-0 text-[10px] font-black text-primary/50 uppercase tracking-widest hidden md:block">حكمة اليوم</span>
+        </motion.div>
 
         {isLoading ? (
-          <div className="space-y-8">
-            <Skeleton className="h-10 w-64" />
-            <div className="grid md:grid-cols-4 gap-4">
-              {[1,2,3,4].map(i => <Skeleton key={i} className="h-32 w-full rounded-xl" />)}
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1,2,3,4].map(i => <Skeleton key={i} className="h-32 rounded-2xl" />)}
             </div>
-            <Skeleton className="h-96 w-full rounded-xl" />
+            <Skeleton className="h-64 rounded-2xl" />
           </div>
         ) : error || !summary ? (
           <div className="text-center py-20">
-            <h2 className="text-2xl font-bold text-destructive mb-2">Could not load dashboard</h2>
-            <p className="text-muted-foreground">Please try again later.</p>
+            <p className="text-xl font-bold text-destructive">Could not load dashboard</p>
+            <p className="text-muted-foreground mt-1 text-sm">Please try again later.</p>
           </div>
         ) : (
           <>
-            <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            {/* Header */}
+            <motion.header
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="flex flex-col md:flex-row md:items-center justify-between gap-3"
+            >
               <div>
-                <h1 className="text-3xl font-black tracking-tight">
-                  Good day! <span className="text-primary font-arabic font-bold mr-1">أهلاً بيك</span> 👋
+                <h1 className="text-2xl md:text-3xl font-black tracking-tight">
+                  Good day! <span className="text-primary font-arabic">أهلاً بيك</span> 👋
                 </h1>
-                <p className="text-muted-foreground mt-1">Stay awake. Every habit counts.</p>
+                <p className="text-muted-foreground text-sm mt-0.5">Stay awake. Every habit counts.</p>
               </div>
               <div className="flex gap-2 flex-wrap">
                 <Link href="/timer">
-                  <button className="inline-flex items-center gap-2 rounded-full text-sm font-bold border border-border/60 bg-card hover:border-primary/40 transition-all h-9 px-4">
+                  <motion.button
+                    whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                    className="inline-flex items-center gap-2 rounded-full text-sm font-bold glass border border-white/8 hover:border-primary/30 transition-colors h-9 px-4"
+                  >
                     <Timer className="w-3.5 h-3.5 text-primary" />
                     Focus Timer
-                  </button>
+                  </motion.button>
                 </Link>
                 <Link href="/habits">
-                  <button className="inline-flex items-center gap-2 rounded-full text-sm font-bold bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90 transition-all h-9 px-5">
+                  <motion.button
+                    whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                    className="inline-flex items-center gap-2 rounded-full text-sm font-black bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all h-9 px-5"
+                  >
                     <Zap className="w-3.5 h-3.5" />
                     Log Habits
-                  </button>
+                  </motion.button>
                 </Link>
               </div>
-            </header>
+            </motion.header>
 
-            {/* Stats */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="border-border/50 shadow-sm hover-elevate transition-all">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Current Streak</CardTitle>
-                  <Flame className="w-4.5 h-4.5 text-secondary" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-4xl font-black">{summary.currentStreak}
-                    <span className="text-lg text-muted-foreground font-semibold ml-1">days</span>
+            {/* Stat cards */}
+            <motion.div
+              initial="hidden" animate="visible"
+              variants={{ visible: { transition: { staggerChildren: 0.07 } } }}
+              className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+            >
+              {STAT_CARDS(summary).map((card, i) => (
+                <motion.div
+                  key={card.label}
+                  variants={fadeUp}
+                  custom={i}
+                  whileHover={{ y: -3, scale: 1.01 }}
+                  className="relative overflow-hidden glass rounded-2xl border border-white/5 hover:border-white/10 p-5 transition-all"
+                >
+                  <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl ${card.glowColor} rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 pointer-events-none`} />
+                  <div className="relative flex items-start justify-between mb-3">
+                    <div>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{card.label}</p>
+                      <p className="font-arabic text-[10px] text-muted-foreground/50 mt-0.5" dir="rtl">{card.labelAr}</p>
+                    </div>
+                    <div className={`w-8 h-8 rounded-lg ${card.iconBg} flex items-center justify-center shrink-0`}>
+                      <card.icon className={`w-4 h-4 ${card.iconColor}`} />
+                    </div>
                   </div>
-                  <p className="font-arabic text-xs text-muted-foreground mt-1" dir="rtl">أيام متتالية 🔥</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border/50 shadow-sm hover-elevate transition-all">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Done Today</CardTitle>
-                  <Target className="w-4.5 h-4.5 text-primary" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-4xl font-black">{summary.completedToday}
-                    <span className="text-lg text-muted-foreground font-semibold ml-1">/ {summary.totalHabits}</span>
+                  <div className="relative flex items-end gap-1.5">
+                    <span className={`text-4xl font-black tabular-nums ${card.accentColor}`}>
+                      <CountUp target={card.value} />
+                    </span>
+                    <span className="text-sm text-muted-foreground font-semibold mb-1">{card.unit}</span>
                   </div>
-                  <p className="font-arabic text-xs text-muted-foreground mt-1" dir="rtl">عادات اتخلصت النهارده</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border/50 shadow-sm hover-elevate transition-all">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Points</CardTitle>
-                  <Trophy className="w-4.5 h-4.5 text-accent" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-4xl font-black">{summary.totalPoints}</div>
-                  <p className="font-arabic text-xs text-muted-foreground mt-1" dir="rtl">نقطة مكتسبة ⭐</p>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border/50 shadow-sm hover-elevate transition-all">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Active Challenges</CardTitle>
-                  <Activity className="w-4.5 h-4.5 text-blue-500" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-4xl font-black">{summary.activeChallenges}</div>
-                  <p className="font-arabic text-xs text-muted-foreground mt-1" dir="rtl">تحديات جارية</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Community Counter */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {[
-                { value: "10,847", label: "Egyptians Awakened", ar: "مصري صحوا", emoji: "🇪🇬" },
-                { value: "248,000+", label: "Hours Reclaimed", ar: "ساعة استُرجعت", emoji: "⏰" },
-                { value: "32,000+", label: "Challenges Completed", ar: "تحدي تم إتمامه", emoji: "🏆" },
-                { value: "1.2M+", label: "Habits Logged", ar: "عادة تم تسجيلها", emoji: "✅" },
-              ].map((s) => (
-                <div key={s.label} className="rounded-xl border border-border/50 bg-card p-3 text-center">
-                  <div className="text-base">{s.emoji}</div>
-                  <div className="text-xl font-black text-primary mt-0.5">{s.value}</div>
-                  <div className="text-xs font-bold text-muted-foreground">{s.label}</div>
-                  <div className="font-arabic text-[10px] text-muted-foreground/60" dir="rtl">{s.ar}</div>
-                </div>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
 
             {/* Charts + Activity */}
-            <div className="grid lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-4">
-                <h2 className="text-xl font-bold">Weekly Progress <span className="font-arabic text-sm text-muted-foreground font-normal" dir="rtl">تقدم الأسبوع</span></h2>
-                <Card className="border-border/50 shadow-sm h-56 flex items-end p-5 pb-3 relative overflow-hidden">
-                  <div className="absolute top-4 left-5 text-sm font-bold text-muted-foreground">
-                    Completion Rate: <span className="text-primary">{summary.weeklyCompletionRate}%</span>
+            <div className="grid lg:grid-cols-3 gap-5">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35 }}
+                className="lg:col-span-2 glass rounded-2xl border border-white/5 p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-bold text-base">Weekly Progress</h2>
+                    <p className="font-arabic text-xs text-muted-foreground" dir="rtl">تقدم الأسبوع</p>
                   </div>
-                  <div className="w-full h-32 flex items-end gap-1.5">
-                    {["س", "ح", "ن", "ث", "ر", "خ", "ج"].map((day, i) => {
-                      const h = [40, 60, 30, 80, 50, 90, 70][i];
-                      return (
-                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                          <div
-                            className="w-full bg-primary/20 hover:bg-primary/50 rounded-t-md transition-colors cursor-default"
-                            style={{ height: `${h}%` }}
+                  <div className="text-sm font-black text-primary">{summary.weeklyCompletionRate}%</div>
+                </div>
+                <div className="h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={CHART_DATA} barSize={28}>
+                      <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "hsl(240 10% 45%)", fontSize: 11, fontWeight: 600 }} />
+                      <Tooltip
+                        cursor={{ fill: "rgba(139,92,246,0.06)", radius: 8 }}
+                        contentStyle={{ background: "rgba(16,16,28,0.95)", border: "1px solid rgba(139,92,246,0.2)", borderRadius: 12, fontSize: 12, fontWeight: 700 }}
+                        labelStyle={{ color: "hsl(0 0% 97%)" }}
+                        itemStyle={{ color: "hsl(258 90% 70%)" }}
+                      />
+                      <Bar dataKey="val" radius={[6,6,0,0]}>
+                        {CHART_DATA.map((entry, index) => (
+                          <Cell
+                            key={index}
+                            fill={index === CHART_DATA.length - 1 ? "hsl(258 90% 65%)" : "rgba(139,92,246,0.25)"}
                           />
-                          <span className="font-arabic text-[10px] text-muted-foreground font-bold">{day}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Card>
-              </div>
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </motion.div>
 
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold flex items-center justify-between">
-                  Recent Activity
-                  <Link href="/habits" className="text-xs text-primary hover:underline flex items-center font-bold">
-                    View all <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+              <motion.div
+                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.45 }}
+                className="glass rounded-2xl border border-white/5 p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-bold text-base">Recent Activity</h2>
+                    <p className="font-arabic text-xs text-muted-foreground" dir="rtl">النشاط الأخير</p>
+                  </div>
+                  <Link href="/habits" className="text-xs text-primary hover:underline font-bold flex items-center gap-1">
+                    All <ArrowRight className="w-3 h-3" />
                   </Link>
-                </h2>
-                <Card className="border-border/50 shadow-sm overflow-hidden">
-                  <div className="divide-y divide-border/40">
-                    {summary.recentActivity.length === 0 ? (
-                      <div className="p-6 text-center text-muted-foreground text-sm">
-                        <p className="font-semibold">No activity yet.</p>
-                        <p className="font-arabic mt-1" dir="rtl">ابدأ بتسجيل أول عادة</p>
-                      </div>
-                    ) : (
-                      summary.recentActivity.map((activity, i) => (
-                        <div key={i} className="p-3.5 hover:bg-muted/40 transition-colors">
-                          <p className="font-semibold text-sm">{activity.description}</p>
-                          <span className="text-xs text-muted-foreground font-medium">
-                            {new Date(activity.timestamp).toLocaleDateString("ar-EG")}
+                </div>
+                <div className="space-y-1">
+                  {summary.recentActivity.length === 0 ? (
+                    <div className="py-8 text-center text-muted-foreground">
+                      <p className="text-sm font-semibold">No activity yet.</p>
+                      <p className="font-arabic text-xs mt-1" dir="rtl">ابدأ بتسجيل أول عادة</p>
+                    </div>
+                  ) : (
+                    summary.recentActivity.map((a: any, i: number) => (
+                      <motion.div
+                        key={i}
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.5 + i * 0.05 }}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-white/3 transition-colors"
+                      >
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                        <div>
+                          <p className="text-xs font-semibold leading-tight">{a.description}</p>
+                          <span className="text-[10px] text-muted-foreground">
+                            {new Date(a.timestamp).toLocaleDateString("ar-EG")}
                           </span>
                         </div>
-                      ))
-                    )}
-                  </div>
-                </Card>
-              </div>
+                      </motion.div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
             </div>
+
+            {/* Community counter */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.55 }}
+              className="grid grid-cols-2 md:grid-cols-4 gap-3"
+            >
+              {COMMUNITY.map((s, i) => (
+                <motion.div
+                  key={s.label}
+                  whileHover={{ y: -2, scale: 1.01 }}
+                  className="glass rounded-2xl border border-white/5 hover:border-white/10 p-4 text-center transition-all"
+                >
+                  <div className="text-2xl mb-1">{s.emoji}</div>
+                  <div className={`text-xl font-black ${s.color}`}>{s.value}</div>
+                  <div className="text-xs font-bold text-muted-foreground mt-0.5">{s.label}</div>
+                  <div className="font-arabic text-[10px] text-muted-foreground/40" dir="rtl">{s.ar}</div>
+                </motion.div>
+              ))}
+            </motion.div>
           </>
         )}
       </div>

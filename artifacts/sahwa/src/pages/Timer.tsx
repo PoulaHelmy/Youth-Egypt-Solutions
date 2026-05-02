@@ -1,31 +1,29 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import AppLayout from "@/components/AppLayout";
-import { Play, Pause, RotateCcw, Coffee, Zap, Moon } from "lucide-react";
+import { Play, Pause, RotateCcw, Coffee, Zap, Moon, ChevronRight } from "lucide-react";
 
 const MODES = [
-  { key: "focus",      label: "Focus",       labelAr: "تركيز",      minutes: 25, color: "text-primary",   bg: "stroke-primary",  icon: Zap },
-  { key: "short",      label: "Short Break", labelAr: "استراحة قصيرة", minutes: 5,  color: "text-green-500", bg: "stroke-green-500",icon: Coffee },
-  { key: "long",       label: "Long Break",  labelAr: "استراحة طويلة", minutes: 15, color: "text-blue-400",  bg: "stroke-blue-400", icon: Moon },
+  { key: "focus", label: "Focus",        labelAr: "تركيز",          minutes: 25, primary: "hsl(258 90% 65%)", glow: "rgba(139,92,246,0.5)", bg: "rgba(139,92,246,0.08)", stroke: "#8b5cf6", icon: Zap },
+  { key: "short", label: "Short Break",  labelAr: "استراحة قصيرة", minutes: 5,  primary: "hsl(142 70% 50%)", glow: "rgba(34,197,94,0.5)",  bg: "rgba(34,197,94,0.06)",  stroke: "#22c55e", icon: Coffee },
+  { key: "long",  label: "Long Break",   labelAr: "استراحة طويلة", minutes: 15, primary: "hsl(220 80% 60%)", glow: "rgba(99,102,241,0.5)", bg: "rgba(99,102,241,0.06)", stroke: "#6366f1", icon: Moon },
 ] as const;
 
 const QUOTES = [
   { ar: "من جد وجد، ومن زرع حصد", en: "Whoever strives will find, whoever plants will harvest" },
-  { ar: "الوقت كالسيف — إن لم تقطعه قطعك", en: "Time is a sword — if you don't use it, it uses you" },
+  { ar: "الوقت كالسيف — إن لم تقطعه قطعك", en: "Time is a sword — if you don't cut it, it cuts you" },
   { ar: "العقل السليم في الجسم السليم", en: "A healthy mind lives in a healthy body" },
   { ar: "القراءة نور، والجهل ظلام دامس", en: "Reading is light, ignorance is deep darkness" },
   { ar: "الصبر مفتاح الفرج", en: "Patience is the key to relief" },
-  { ar: "اللي بيزرع الخير بيحصد الخير", en: "He who sows good will reap good" },
-  { ar: "ما خاب من استشار", en: "He who seeks counsel will not fail" },
-  { ar: "تعلّم ولو في الصين", en: "Seek knowledge, even in China" },
-  { ar: "التكرار يعلّم الشطار", en: "Repetition teaches the smart" },
+  { ar: "من جد وجد", en: "Whoever strives will find" },
+  { ar: "التكرار يعلّم الشطار", en: "Repetition teaches the clever ones" },
+  { ar: "تعلّم ولو في الصين", en: "Seek knowledge, even if in China" },
   { ar: "ابدأ ولو كانت البداية صعبة", en: "Start, even if the beginning is hard" },
-  { ar: "الطريق لألف ميل يبدأ بخطوة", en: "A journey of a thousand miles begins with a single step" },
-  { ar: "كن التغيير الذي تريد أن تراه", en: "Be the change you want to see" },
 ];
 
 type ModeKey = typeof MODES[number]["key"];
 
-const CIRCUMFERENCE = 2 * Math.PI * 54;
+const CIRCUMFERENCE = 2 * Math.PI * 52;
 
 export default function Timer() {
   const [mode, setMode] = useState<ModeKey>("focus");
@@ -39,7 +37,6 @@ export default function Timer() {
   const totalSeconds = currentMode.minutes * 60;
   const progress = (totalSeconds - seconds) / totalSeconds;
   const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
-
   const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
   const secs = String(seconds % 60).padStart(2, "0");
 
@@ -49,9 +46,7 @@ export default function Timer() {
     if (intervalRef.current) clearInterval(intervalRef.current);
   }, [currentMode.minutes]);
 
-  useEffect(() => {
-    reset();
-  }, [mode]);
+  useEffect(() => { reset(); }, [mode]);
 
   useEffect(() => {
     if (running) {
@@ -73,122 +68,219 @@ export default function Timer() {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [running, mode]);
 
-  const focusSessions = Math.floor(sessions);
-  const totalFocusMin = focusSessions * 25;
+  const quote = QUOTES[quoteIdx];
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-background flex flex-col items-center justify-start py-10 px-6">
-        <div className="w-full max-w-md space-y-8">
-          <div className="text-center space-y-1">
-            <h1 className="text-3xl font-black tracking-tight">
-              Focus Timer <span className="font-arabic text-primary font-bold">مؤقت التركيز</span>
+      <div
+        className="min-h-screen flex flex-col items-center justify-start py-10 px-6 transition-colors duration-700"
+        style={{ background: `radial-gradient(ellipse 60% 50% at 50% 20%, ${currentMode.bg} 0%, transparent 70%)` }}
+      >
+        <div className="w-full max-w-md space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center space-y-1"
+          >
+            <h1 className="text-2xl font-black tracking-tight">
+              Focus Timer <span className="font-arabic text-primary">مؤقت التركيز</span>
             </h1>
             <p className="text-muted-foreground text-sm">Lock in. Every minute counts.</p>
-          </div>
+          </motion.div>
 
-          <div className="flex gap-2 p-1 bg-muted rounded-2xl">
+          {/* Mode tabs */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="flex gap-1.5 p-1.5 glass rounded-2xl border border-white/5"
+          >
             {MODES.map(({ key, label, labelAr, icon: Icon }) => (
-              <button
+              <motion.button
                 key={key}
                 onClick={() => setMode(key)}
+                whileTap={{ scale: 0.96 }}
                 data-testid={`tab-mode-${key}`}
-                className={`flex-1 flex flex-col items-center gap-0.5 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                  mode === key ? "bg-background shadow-md text-foreground" : "text-muted-foreground hover:text-foreground"
+                className={`relative flex-1 flex flex-col items-center gap-0.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                  mode === key ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Icon className="w-4 h-4" strokeWidth={mode === key ? 2.5 : 2} />
-                <span className="text-xs">{label}</span>
-                <span className="font-arabic text-[10px] leading-none text-muted-foreground">{labelAr}</span>
-              </button>
+                {mode === key && (
+                  <motion.div
+                    layoutId="timer-tab"
+                    className="absolute inset-0 rounded-xl border border-white/10"
+                    style={{ background: currentMode.bg }}
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                  />
+                )}
+                <Icon className="relative w-4 h-4" strokeWidth={mode === key ? 2.5 : 2} />
+                <span className="relative">{label}</span>
+                <span className="relative font-arabic text-[9px] leading-none text-muted-foreground">{labelAr}</span>
+              </motion.button>
             ))}
-          </div>
+          </motion.div>
 
-          <div className="flex flex-col items-center gap-6">
-            <div className="relative w-48 h-48">
+          {/* Timer ring */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.15, type: "spring", bounce: 0.3 }}
+            className="flex flex-col items-center gap-6"
+          >
+            <div className="relative w-52 h-52">
+              {/* Glow */}
+              <div
+                className="absolute inset-6 rounded-full blur-2xl transition-all duration-700"
+                style={{ background: running ? currentMode.glow : "transparent", opacity: running ? 0.4 : 0 }}
+              />
+              {/* Pulse ring when running */}
+              {running && (
+                <motion.div
+                  className="absolute inset-0 rounded-full border-2 border-current opacity-20"
+                  style={{ borderColor: currentMode.stroke }}
+                  animate={{ scale: [1, 1.08, 1], opacity: [0.2, 0, 0.2] }}
+                  transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
+                />
+              )}
               <svg viewBox="0 0 120 120" className="w-full h-full -rotate-90">
-                <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" strokeWidth="6" className="text-muted/50" />
-                <circle
-                  cx="60" cy="60" r="54"
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="6" />
+                <motion.circle
+                  cx="60" cy="60" r="52"
                   fill="none"
                   strokeWidth="6"
                   strokeLinecap="round"
-                  className={currentMode.bg}
+                  stroke={currentMode.stroke}
                   strokeDasharray={CIRCUMFERENCE}
                   strokeDashoffset={strokeDashoffset}
-                  style={{ transition: "stroke-dashoffset 0.8s ease" }}
+                  style={{ filter: `drop-shadow(0 0 8px ${currentMode.stroke})`, transition: "stroke-dashoffset 0.9s ease, stroke 0.4s ease" }}
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <div className={`text-5xl font-black tabular-nums tracking-tighter ${currentMode.color}`}>
-                  {mins}:{secs}
-                </div>
-                <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">
-                  {currentMode.label}
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`${mins}:${secs}`}
+                    initial={{ opacity: 0.7 }}
+                    animate={{ opacity: 1 }}
+                    className="text-5xl font-black tabular-nums tracking-tighter"
+                    style={{ color: currentMode.primary, textShadow: `0 0 30px ${currentMode.glow}` }}
+                  >
+                    {mins}:{secs}
+                  </motion.div>
+                </AnimatePresence>
+                <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">{currentMode.label}</div>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <button
+            {/* Controls */}
+            <div className="flex items-center gap-4">
+              <motion.button
                 onClick={reset}
+                whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}
                 data-testid="button-reset"
-                className="w-11 h-11 rounded-full border border-border/60 bg-card flex items-center justify-center hover:border-border hover:shadow-sm transition-all text-muted-foreground hover:text-foreground"
+                className="w-12 h-12 rounded-full glass border border-white/8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-white/20 transition-all"
               >
                 <RotateCcw className="w-4.5 h-4.5" />
-              </button>
-              <button
-                onClick={() => setRunning((r) => !r)}
-                data-testid="button-start-pause"
-                className={`w-16 h-16 rounded-full flex items-center justify-center font-bold text-white shadow-xl transition-all hover:scale-105 active:scale-95 ${
-                  mode === "focus" ? "bg-primary shadow-primary/30" : mode === "short" ? "bg-green-500 shadow-green-500/30" : "bg-blue-400 shadow-blue-400/30"
-                }`}
-              >
-                {running ? <Pause className="w-6 h-6" fill="white" /> : <Play className="w-6 h-6 ml-0.5" fill="white" />}
-              </button>
-              <div className="w-11 h-11 rounded-full border border-border/60 bg-card flex flex-col items-center justify-center">
-                <span className="text-base font-black text-primary leading-none">{sessions}</span>
-                <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider leading-none mt-0.5">done</span>
-              </div>
-            </div>
-          </div>
+              </motion.button>
 
-          <div className="grid grid-cols-3 gap-3 text-center">
+              <motion.button
+                onClick={() => setRunning((r) => !r)}
+                whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.93 }}
+                data-testid="button-start-pause"
+                className="w-18 h-18 rounded-full flex items-center justify-center font-bold text-white shadow-2xl transition-all"
+                style={{
+                  width: 68, height: 68,
+                  background: `linear-gradient(135deg, ${currentMode.primary}, ${currentMode.stroke})`,
+                  boxShadow: running ? `0 0 30px ${currentMode.glow}, 0 8px 24px ${currentMode.glow}` : `0 8px 24px ${currentMode.glow}`,
+                }}
+              >
+                {running
+                  ? <Pause className="w-6 h-6" fill="white" />
+                  : <Play className="w-6 h-6 ml-0.5" fill="white" />
+                }
+              </motion.button>
+
+              <motion.div
+                whileHover={{ scale: 1.1 }}
+                className="w-12 h-12 rounded-full glass border border-white/8 flex flex-col items-center justify-center"
+              >
+                <span className="text-base font-black" style={{ color: currentMode.primary }}>{sessions}</span>
+                <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider leading-none">done</span>
+              </motion.div>
+            </div>
+          </motion.div>
+
+          {/* Session stats */}
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="grid grid-cols-3 gap-3"
+          >
             {[
-              { label: "Sessions Today", labelAr: "جلسات اليوم", value: focusSessions.toString() },
-              { label: "Focus Minutes",  labelAr: "دقيقة تركيز",  value: `${totalFocusMin}m` },
+              { label: "Sessions Today", labelAr: "جلسات اليوم", value: sessions.toString() },
+              { label: "Focus Minutes",  labelAr: "دقائق تركيز",  value: `${sessions * 25}m` },
               { label: "Current Mode",   labelAr: "الوضع الحالي", value: currentMode.label },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl border border-border/60 bg-card p-3">
-                <div className={`text-xl font-black ${currentMode.color}`}>{s.value}</div>
-                <div className="text-xs font-bold text-muted-foreground mt-0.5">{s.label}</div>
-                <div className="font-arabic text-[10px] text-muted-foreground/60" dir="rtl">{s.labelAr}</div>
+              <div key={s.label} className="glass rounded-xl border border-white/5 p-3 text-center">
+                <div className="text-lg font-black" style={{ color: currentMode.primary }}>{s.value}</div>
+                <div className="text-[10px] font-bold text-muted-foreground mt-0.5">{s.label}</div>
+                <div className="font-arabic text-[9px] text-muted-foreground/40" dir="rtl">{s.labelAr}</div>
               </div>
             ))}
-          </div>
+          </motion.div>
 
-          <div className="rounded-2xl border border-border/60 bg-card p-5 text-center space-y-2">
-            <p className="font-arabic text-xl font-black text-primary leading-relaxed" dir="rtl">
-              "{QUOTES[quoteIdx].ar}"
-            </p>
-            <p className="text-sm text-muted-foreground italic">{QUOTES[quoteIdx].en}</p>
-            <button
+          {/* Wisdom quote */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="glass rounded-2xl border border-white/5 p-5 text-center space-y-2 relative overflow-hidden"
+          >
+            <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={quoteIdx}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="relative font-arabic text-lg font-black text-primary leading-relaxed"
+                dir="rtl"
+              >
+                "{quote.ar}"
+              </motion.p>
+            </AnimatePresence>
+            <p className="relative text-xs text-muted-foreground italic">{quote.en}</p>
+            <motion.button
+              whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               onClick={() => setQuoteIdx((i) => (i + 1) % QUOTES.length)}
-              className="text-xs text-primary/60 hover:text-primary transition-colors font-semibold"
+              className="relative inline-flex items-center gap-1 text-xs text-primary/50 hover:text-primary transition-colors font-bold mt-1"
             >
-              حكمة أخرى ↻
-            </button>
-          </div>
+              حكمة أخرى <ChevronRight className="w-3 h-3 rotate-180" />
+            </motion.button>
+          </motion.div>
 
-          <div className="rounded-2xl bg-primary/5 border border-primary/15 p-4">
-            <h3 className="font-bold text-sm mb-2">How Pomodoro works <span className="font-arabic text-xs text-muted-foreground" dir="rtl">كيف تعمل التقنية؟</span></h3>
-            <ol className="space-y-1.5 text-sm text-muted-foreground">
-              <li className="flex gap-2"><span className="text-primary font-bold">1.</span> Focus for 25 minutes with zero distractions</li>
-              <li className="flex gap-2"><span className="text-primary font-bold">2.</span> Take a 5-minute break to reset</li>
-              <li className="flex gap-2"><span className="text-primary font-bold">3.</span> After 4 sessions, take a 15-minute break</li>
-              <li className="flex gap-2"><span className="text-primary font-bold">4.</span> Repeat until done. Your brain will thank you.</li>
+          {/* How-to */}
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="glass rounded-2xl border border-white/5 p-5 space-y-3"
+          >
+            <h3 className="font-black text-sm flex items-center gap-2">
+              How Pomodoro works
+              <span className="font-arabic text-xs font-bold text-muted-foreground" dir="rtl">تقنية بومودورو</span>
+            </h3>
+            <ol className="space-y-2">
+              {[
+                { n: "01", text: "Focus for 25 minutes — phone silent, tab closed." },
+                { n: "02", text: "Take a 5-minute break to breathe and reset." },
+                { n: "03", text: "After 4 sessions, earn a 15-minute long break." },
+                { n: "04", text: "Repeat. Your brain adapts. Focus comes back." },
+              ].map((step) => (
+                <li key={step.n} className="flex items-start gap-3 text-sm">
+                  <span className="font-black text-[10px] text-primary/50 mt-0.5 w-6 shrink-0">{step.n}</span>
+                  <span className="text-muted-foreground">{step.text}</span>
+                </li>
+              ))}
             </ol>
-          </div>
+          </motion.div>
         </div>
       </div>
     </AppLayout>
