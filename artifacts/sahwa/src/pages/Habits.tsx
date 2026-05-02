@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -66,13 +67,10 @@ export default function Habits() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-12 space-y-8">
+    <AppLayout>
+    <div className="max-w-4xl mx-auto px-6 py-10 space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors mb-2 inline-block">
-              ← Back to Dashboard
-            </Link>
             <h1 className="text-4xl font-black tracking-tight">
               Habits <span className="text-primary font-arabic font-bold ml-2">عاداتي</span>
             </h1>
@@ -228,6 +226,6 @@ export default function Habits() {
           </div>
         )}
       </div>
-    </div>
+    </AppLayout>
   );
 }

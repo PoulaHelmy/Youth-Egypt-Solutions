@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, Clock, Star, Zap, CheckCircle2, TrendingUp } from "lucide-react";
-import { Link } from "wouter";
+import AppLayout from "@/components/AppLayout";
 
 const DIFFICULTY_STYLE: Record<string, { label: string; color: string }> = {
   easy:   { label: "Easy",   color: "bg-green-500/10 text-green-600 border-green-500/20" },
@@ -53,16 +53,13 @@ export default function Challenges() {
   const isLoading = loadingChallenges || loadingUserChallenges;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-6 py-12 space-y-8">
+    <AppLayout>
+    <div className="max-w-5xl mx-auto px-6 py-10 space-y-8">
         <header>
-          <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors mb-2 inline-block">
-            ← Back to Dashboard
-          </Link>
           <h1 className="text-4xl font-black tracking-tight">
             Challenges <span className="text-primary font-arabic font-bold ml-2">التحديات</span>
           </h1>
-          <p className="text-muted-foreground mt-1">Push your limits. Earn points. Prove it to yourself.</p>
+          <p className="text-muted-foreground mt-1">Push your limits. Earn your badge. Prove it to yourself.</p>
         </header>
 
         <div className="flex gap-2">
@@ -193,6 +190,6 @@ export default function Challenges() {
           </div>
         )}
       </div>
-    </div>
+    </AppLayout>
   );
 }

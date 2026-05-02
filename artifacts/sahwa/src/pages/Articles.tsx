@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useListArticles, useGetArticle, getListArticlesQueryKey } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, ChevronLeft, BookOpen } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
+import AppLayout from "@/components/AppLayout";
 
 const CATEGORY_LABELS: Record<string, { en: string; ar: string; color: string }> = {
   awareness:      { en: "Awareness",     ar: "توعية",       color: "bg-primary/10 text-primary" },
@@ -86,16 +87,17 @@ export default function Articles() {
   );
 
   if (selectedId !== null) {
-    return <ArticleDetail id={selectedId} />;
+    return (
+      <AppLayout>
+        <ArticleDetail id={selectedId} />
+      </AppLayout>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-6 py-12 space-y-8">
+    <AppLayout>
+    <div className="max-w-4xl mx-auto px-6 py-10 space-y-8">
         <header>
-          <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors mb-2 inline-block">
-            ← Back to Dashboard
-          </Link>
           <h1 className="text-4xl font-black tracking-tight">
             Articles <span className="text-primary font-arabic font-bold ml-2">المقالات</span>
           </h1>
@@ -167,6 +169,6 @@ export default function Articles() {
           </div>
         )}
       </div>
-    </div>
+    </AppLayout>
   );
 }

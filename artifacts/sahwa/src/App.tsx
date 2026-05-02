@@ -12,6 +12,7 @@ import Leaderboard from "./pages/Leaderboard";
 import Pricing from "./pages/Pricing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Timer from "./pages/Timer";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/pricing" component={Pricing} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
+      <Route path="/timer" component={Timer} />
       <Route component={NotFound} />
     </Switch>
   );

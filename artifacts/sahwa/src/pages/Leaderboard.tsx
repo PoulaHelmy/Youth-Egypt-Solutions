@@ -1,7 +1,7 @@
 import { useGetLeaderboard } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Flame, Trophy, Star } from "lucide-react";
-import { Link } from "wouter";
+import AppLayout from "@/components/AppLayout";
 
 const RANK_STYLE: Record<number, { bg: string; text: string; icon?: string }> = {
   1: { bg: "bg-accent/10 border-accent/30", text: "text-accent" },
@@ -13,16 +13,13 @@ export default function Leaderboard() {
   const { data: entries, isLoading } = useGetLeaderboard();
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-6 py-12 space-y-8">
+    <AppLayout>
+    <div className="max-w-2xl mx-auto px-6 py-10 space-y-8">
         <header>
-          <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary transition-colors mb-2 inline-block">
-            ← Back to Dashboard
-          </Link>
           <h1 className="text-4xl font-black tracking-tight">
             Leaderboard <span className="text-primary font-arabic font-bold ml-2">المتصدرون</span>
           </h1>
-          <p className="text-muted-foreground mt-1">The awakened ones leading the way.</p>
+          <p className="text-muted-foreground mt-1">The awakened ones leading Egypt.</p>
         </header>
 
         <div className="grid grid-cols-3 gap-3 text-center">
@@ -79,6 +76,6 @@ export default function Leaderboard() {
           </div>
         )}
       </div>
-    </div>
+    </AppLayout>
   );
 }
