@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, pgEnum, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -28,6 +28,7 @@ export const challengesTable = pgTable("challenges", {
 
 export const userChallengesTable = pgTable("user_challenges", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
   challengeId: integer("challenge_id")
     .notNull()
     .references(() => challengesTable.id, { onDelete: "cascade" }),
@@ -37,7 +38,7 @@ export const userChallengesTable = pgTable("user_challenges", {
 });
 
 export const insertChallengeSchema = createInsertSchema(challengesTable).omit({ id: true, participantsCount: true, createdAt: true });
-export const insertUserChallengeSchema = createInsertSchema(userChallengesTable).omit({ id: true, startedAt: true, progressDays: true, completed: true });
+export const insertUserChallengeSchema = createInsertSchema(userChallengesTable).omit({ id: true, userId: true, startedAt: true, progressDays: true, completed: true });
 
 export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
 export type Challenge = typeof challengesTable.$inferSelect;

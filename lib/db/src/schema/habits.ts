@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, pgEnum, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -15,6 +15,7 @@ export const habitFrequencyEnum = pgEnum("habit_frequency", ["daily", "weekly"])
 
 export const habitsTable = pgTable("habits", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
   name: text("name").notNull(),
   nameAr: text("name_ar").notNull(),
   category: habitCategoryEnum("category").notNull(),
@@ -32,7 +33,7 @@ export const habitCompletionsTable = pgTable("habit_completions", {
   completedAt: timestamp("completed_at").defaultNow().notNull(),
 });
 
-export const insertHabitSchema = createInsertSchema(habitsTable).omit({ id: true, streak: true, createdAt: true });
+export const insertHabitSchema = createInsertSchema(habitsTable).omit({ id: true, userId: true, streak: true, createdAt: true });
 export const insertHabitCompletionSchema = createInsertSchema(habitCompletionsTable).omit({ id: true, completedAt: true });
 
 export type InsertHabit = z.infer<typeof insertHabitSchema>;

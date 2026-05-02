@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { challengesTable, userChallengesTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import {
   GetChallengeParams,
   JoinChallengeBody,
   UpdateChallengeProgressBody,
   UpdateChallengeProgressParams,
 } from "@workspace/api-zod";
+import { requireAuth } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -33,9 +34,13 @@ router.get("/challenges/:id", async (req, res) => {
   }
 });
 
-router.get("/user-challenges", async (req, res) => {
+router.get("/user-challenges", requireAuth, async (req, res) => {
   try {
-    const userChallenges = await db.select().from(userChallengesTable);
+    const userId = req.user!.id;
+    const userChallenges = await db
+      .select()
+      .from(userChallengesTable)
+      .where(eq(userChallengesTable.userId, userId));
     const result = await Promise.all(
       userChallenges.map(async (uc) => {
         const [challenge] = await db
@@ -52,16 +57,17 @@ router.get("/user-challenges", async (req, res) => {
   }
 });
 
-router.post("/user-challenges", async (req, res) => {
+router.post("/user-challenges", requireAuth, async (req, res) => {
   try {
     const parsed = JoinChallengeBody.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: parsed.error.flatten() });
     }
     const { challengeId } = parsed.data;
+    const userId = req.user!.id;
     const [userChallenge] = await db
       .insert(userChallengesTable)
-      .values({ challengeId })
+      .values({ challengeId, userId })
       .returning();
     await db
       .update(challengesTable)
@@ -78,7 +84,7 @@ router.post("/user-challenges", async (req, res) => {
   }
 });
 
-router.put("/user-challenges/:id/progress", async (req, res) => {
+router.put("/user-challenges/:id/progress", requireAuth, async (req, res) => {
   try {
     const { id } = UpdateChallengeProgressParams.parse({ id: Number(req.params.id) });
     const parsed = UpdateChallengeProgressBody.safeParse(req.body);
@@ -89,7 +95,7 @@ router.put("/user-challenges/:id/progress", async (req, res) => {
     const [existing] = await db
       .select()
       .from(userChallengesTable)
-      .where(eq(userChallengesTable.id, id));
+      .where(and(eq(userChallengesTable.id, id), eq(userChallengesTable.userId, req.user!.id)));
     if (!existing) return res.status(404).json({ error: "Not found" });
 
     const [challenge] = await db
