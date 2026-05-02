@@ -1,111 +1,93 @@
-import { useState } from "react";
+import { motion } from "framer-motion";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useAuth } from "@workspace/replit-auth-web";
+import { ArrowRight, Zap, CheckCircle2, Trophy } from "lucide-react";
+
+const PERKS = [
+  { icon: "⏱", en: "Pomodoro Focus Timer",    ar: "مؤقت تركيز بومودورو" },
+  { icon: "✅", en: "Daily Habit Tracking",    ar: "تتبع العادات اليومي" },
+  { icon: "⚡", en: "30-Day Challenges",        ar: "تحديات ٣٠ يوم" },
+  { icon: "📖", en: "Science-backed Articles", ar: "مقالات علمية" },
+  { icon: "🏆", en: "Egypt Leaderboard",       ar: "متصدرون مصر" },
+];
 
 export default function Signup() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { login } = useAuth();
 
   return (
-    <div className="min-h-screen bg-background flex">
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-8">
-          <div className="space-y-1">
-            <Link href="/" className="inline-flex items-center gap-2 mb-6">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                <div className="w-3 h-3 bg-white rounded-full" />
-              </div>
-              <span className="font-bold tracking-tight">Sahwa <span className="font-arabic text-primary">صحوة</span></span>
-            </Link>
-            <h1 className="text-2xl font-black">Start your awakening</h1>
-            <p className="font-arabic text-lg font-bold text-primary" dir="rtl">ابدأ صحوتك اليوم</p>
-            <p className="text-muted-foreground text-sm">Join thousands breaking free from brain rot.</p>
+    <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center px-5 py-10 relative overflow-hidden">
+      {/* Grid */}
+      <div className="absolute inset-0 opacity-[0.03]"
+        style={{ backgroundImage: "linear-gradient(white 1px,transparent 1px),linear-gradient(90deg,white 1px,transparent 1px)", backgroundSize: "60px 60px" }} />
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none"
+        style={{ background: "radial-gradient(circle, rgba(255,59,48,0.05) 0%, transparent 70%)" }} />
+
+      <div className="relative w-full max-w-md space-y-10">
+
+        {/* Logo */}
+        <Link href="/" className="flex items-center gap-2.5 w-fit">
+          <div className="flex flex-col w-2 overflow-hidden rounded-[2px] gap-[2px]">
+            <div className="h-[4px] w-full bg-[#CE1126]" />
+            <div className="h-[4px] w-full bg-white/70" />
+            <div className="h-[4px] w-full border border-white/10" style={{ background: "#1a1a1a" }} />
+          </div>
+          <span className="font-black text-sm tracking-tight">
+            SAHWA <span style={{ fontFamily: "var(--font-arabic)", color: "#FF3B30" }}>صحوة</span>
+          </span>
+        </Link>
+
+        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-8">
+
+          {/* Headline */}
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 text-[10px] font-black text-[#FF3B30] uppercase tracking-[0.3em] mb-3">
+              <div className="w-1.5 h-1.5 rounded-full bg-[#FF3B30] animate-pulse" />
+              Free forever · مجاناً للأبد
+            </div>
+            <h1 className="text-4xl font-black leading-tight tracking-tight">
+              Start your awakening.
+            </h1>
+            <p className="text-3xl font-black leading-tight" style={{ fontFamily: "var(--font-arabic)", color: "rgba(255,255,255,0.3)" }} dir="rtl">
+              ابدأ صحوتك النهارده.
+            </p>
+            <p className="text-sm text-white/30 font-bold mt-3 leading-6">
+              Join 10,000+ Egyptians who chose their time back.<br />
+              <span style={{ fontFamily: "var(--font-arabic)", fontSize: 13, color: "rgba(255,255,255,0.2)" }} dir="rtl">
+                انضم لـ +١٠٠٠٠ مصري اختاروا وقتهم تاني.
+              </span>
+            </p>
           </div>
 
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Full Name</label>
-              <Input
-                type="text"
-                placeholder="Ahmed Mohamed"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                data-testid="input-name"
-                className="h-12"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Email</label>
-              <Input
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                data-testid="input-email"
-                className="h-12"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Password</label>
-              <Input
-                type="password"
-                placeholder="Create a strong password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                data-testid="input-password"
-                className="h-12"
-              />
-            </div>
-
-            <Link href="/dashboard">
-              <Button
-                className="w-full h-12 rounded-full font-bold shadow-lg shadow-primary/20 mt-2"
-                data-testid="button-signup"
-              >
-                Create Account — It's Free
-              </Button>
-            </Link>
-          </div>
-
-          <p className="text-center text-xs text-muted-foreground leading-relaxed">
-            By signing up you agree to our Terms. No spam, ever.
-            <br />
-            <span className="font-arabic" dir="rtl">بالتسجيل توافق على الشروط. لا رسائل مزعجة.</span>
-          </p>
-
-          <p className="text-center text-sm text-muted-foreground">
-            Already a member?{" "}
-            <Link href="/login" className="text-primary font-bold hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </div>
-      </div>
-
-      <div className="hidden lg:flex flex-1 bg-primary/5 flex-col items-center justify-center p-12 border-l border-border/40 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-bl from-primary/10 via-transparent to-secondary/10" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-secondary/10 rounded-full blur-[80px]" />
-        <div className="relative text-center space-y-8 max-w-sm">
-          <div className="space-y-4">
-            {[
-              { stat: "10,000+", label: "Members Awakened", labelAr: "عضو صحا" },
-              { stat: "180,000+", label: "Days Tracked", labelAr: "يوم تم تتبعه" },
-              { stat: "49 EGP", label: "Per Month", labelAr: "في الشهر" },
-            ].map((s) => (
-              <div key={s.stat} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-background/70 border border-border/40 backdrop-blur-sm">
-                <div className="text-2xl font-black text-primary">{s.stat}</div>
-                <div className="text-right">
-                  <p className="text-sm font-bold">{s.label}</p>
-                  <p className="font-arabic text-xs text-muted-foreground" dir="rtl">{s.labelAr}</p>
-                </div>
+          {/* Perks */}
+          <div className="space-y-2">
+            {PERKS.map((p) => (
+              <div key={p.en} className="flex items-center gap-3 text-sm">
+                <span className="text-base w-6 text-center">{p.icon}</span>
+                <span className="font-bold text-white/50">{p.en}</span>
+                <span className="font-bold text-white/20 ml-auto" style={{ fontFamily: "var(--font-arabic)", fontSize: 12 }} dir="rtl">{p.ar}</span>
               </div>
             ))}
           </div>
-          <p className="text-sm text-muted-foreground italic">
-            "Sahwa changed how I think about every hour of my day."
+
+          {/* CTA */}
+          <motion.button
+            whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
+            onClick={login}
+            className="group w-full h-14 rounded-full bg-[#FF3B30] text-white font-black text-base shadow-[0_0_40px_rgba(255,59,48,0.35)] hover:shadow-[0_0_60px_rgba(255,59,48,0.55)] transition-all flex items-center justify-center gap-3"
+          >
+            Create your free account
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </motion.button>
+
+          <p className="text-[11px] text-white/15 font-bold text-center">
+            No credit card · No password · أسعار بالجنيه المصري
           </p>
+        </motion.div>
+
+        <div className="flex items-center justify-between text-[11px] font-bold text-white/20">
+          <Link href="/" className="hover:text-white/40 transition-colors">← Back to home</Link>
+          <Link href="/login" className="hover:text-white/40 transition-colors">Already a member? Sign in →</Link>
         </div>
       </div>
     </div>
