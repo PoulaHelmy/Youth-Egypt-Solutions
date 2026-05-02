@@ -1,374 +1,412 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { motion, useInView, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { CheckCircle2, Flame, BookOpen, Users, Timer, Trophy, Zap, ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowDown } from "lucide-react";
 
-const FEATURES = [
-  { icon: Timer,        title: "Focus Timer",  titleAr: "مؤقت التركيز", desc: "Pomodoro sessions with Arabic proverbs. Lock in for 25 minutes at a time.",         color: "from-violet-500 to-purple-600",  glow: "rgba(139,92,246,0.4)" },
-  { icon: CheckCircle2, title: "Habit Tracker", titleAr: "تتبع العادات", desc: "Build daily rituals that rewire your brain. Streaks that you'll feel proud of.",      color: "from-orange-500 to-red-500",     glow: "rgba(249,115,22,0.4)" },
-  { icon: Zap,          title: "Challenges",   titleAr: "التحديات",     desc: "7–30 day challenges for Egyptian youth: exams, Ramadan, social media detox.",         color: "from-yellow-400 to-orange-500",  glow: "rgba(251,191,36,0.4)" },
-  { icon: BookOpen,     title: "Articles",     titleAr: "المقالات",     desc: "Science-backed Arabic content on dopamine, brain rot, and digital freedom.",          color: "from-green-400 to-teal-500",     glow: "rgba(52,211,153,0.4)" },
-  { icon: Trophy,       title: "Leaderboard",  titleAr: "المتصدرون",    desc: "Compete with Egyptians. Who's waking up the fastest this week?",                      color: "from-blue-400 to-indigo-500",    glow: "rgba(99,102,241,0.4)" },
-  { icon: Users,        title: "Community",    titleAr: "المجتمع",      desc: "10,000+ Egyptians chose their life over the timeline. Join them.",                    color: "from-pink-400 to-rose-500",      glow: "rgba(244,114,182,0.4)" },
+/* ─── data ─────────────────────────────────────────────────── */
+const HOURS_LOST = [
+  { app: "TikTok / Reels", ar: "تيك توك / ريلز",  hours: "2.4", color: "#FF3B30" },
+  { app: "WhatsApp",        ar: "واتساب",            hours: "1.1", color: "#FFD60A" },
+  { app: "YouTube Shorts",  ar: "يوتيوب شورتس",      hours: "1.2", color: "#FF9F0A" },
 ];
 
-const STATS = [
-  { value: 10847,  suffix: "+", label: "Egyptians Awakened",   labelAr: "مصري صحوا" },
-  { value: 248000, suffix: "+", label: "Hours Reclaimed",      labelAr: "ساعة استُرجعت" },
-  { value: 32000,  suffix: "+", label: "Challenges Completed", labelAr: "تحدي تم" },
+const BRAIN_STAGES = [
+  {
+    num: "01",
+    title: "Dopamine Hijack",
+    titleAr: "اختطاف الدوبامين",
+    body: "Every scroll fires a tiny hit of dopamine — the same chemical behind gambling and drug addiction. The algorithm optimises for your weakest moments.",
+    bodyAr: "كل سكرول بيطلق جرعة دوبامين — نفس الكيميكال في القمار والمخدرات. الخوارزمية بتستغل أضعف لحظاتك.",
+    stat: "2.3×",
+    statLabel: "more addictive than cigarettes",
+    color: "#FF3B30",
+  },
+  {
+    num: "02",
+    title: "Shrinking Attention",
+    titleAr: "تآكل التركيز",
+    body: "The average focus span of an Egyptian university student dropped from 12 minutes in 2012 to under 4 minutes today. You can't read a page without reaching for your phone.",
+    bodyAr: "متوسط تركيز الطالب المصري انخفض من ١٢ دقيقة سنة ٢٠١٢ لأقل من ٤ دقائق النهارده. مش قادر تقرأ صفحة من غير ما تمسك موبايلك.",
+    stat: "4 min",
+    statLabel: "average focus span now",
+    color: "#FFD60A",
+  },
+  {
+    num: "03",
+    title: "The Real Cost",
+    titleAr: "التكلفة الحقيقية",
+    body: "4.7 hours per day × 365 = 71 days of your life gone every year. That's 71 days you didn't study, didn't build, didn't create. Just consumed.",
+    bodyAr: "٤.٧ ساعة في اليوم × ٣٦٥ = ٧١ يوم من عمرك بيضيع كل سنة. ٧١ يوم ما ذاكرتش فيها ولا بنيت ولا خلقت. بس استهلكت.",
+    stat: "71",
+    statLabel: "days wasted per year",
+    color: "#FF9F0A",
+  },
 ];
 
-const PROBLEMS = [
-  { emoji: "📱", text: "TikTok & Reels", ar: "تيك توك وريلز" },
-  { emoji: "💬", text: "WhatsApp Groups", ar: "مجموعات واتساب" },
-  { emoji: "😵", text: "Zero Focus",   ar: "تركيز صفر" },
-  { emoji: "😴", text: "Wasted Time",  ar: "وقت ضايع" },
-  { emoji: "🧟", text: "Brain Rot",    ar: "برين روت" },
-  { emoji: "📺", text: "YouTube Shorts", ar: "يوتيوب شورتس" },
+const SOLUTION_STEPS = [
+  { n: "1", title: "اعرف",       en: "Become Aware",       body: "Track your screen time honestly for one week. Most people are shocked. Awareness is the first shock that breaks the spell." },
+  { n: "2", title: "ابنِ",       en: "Build Systems",      body: "Replace scrolling with small, daily habits. 25-minute focus sessions. No phone in the bedroom. One offline hobby. Start tiny." },
+  { n: "3", title: "تحدَّ",      en: "Challenge Yourself", body: "Join a 7-day or 30-day challenge with thousands of Egyptians doing the same thing. Accountability changes everything." },
+  { n: "4", title: "استمر",      en: "Stay Consistent",    body: "Track your streaks. Read the science. Compete on the leaderboard. The habit loop that made you addicted can also free you." },
 ];
 
-function AnimatedCounter({ target, suffix = "" }: { target: number; suffix?: string }) {
-  const [count, setCount] = useState(0);
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
-
+/* ─── helpers ─────────────────────────────────────────────── */
+function CountUp({ end, suffix = "" }: { end: number; suffix?: string }) {
+  const [n, setN] = useState(0);
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: "-80px" });
   useEffect(() => {
     if (!inView) return;
     let start = 0;
-    const duration = 1800;
-    const step = (timestamp: number) => {
-      if (!start) start = timestamp;
-      const progress = Math.min((timestamp - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.floor(eased * target));
-      if (progress < 1) requestAnimationFrame(step);
+    const step = (ts: number) => {
+      if (!start) start = ts;
+      const p = Math.min((ts - start) / 1600, 1);
+      setN(Math.floor((1 - Math.pow(1 - p, 3)) * end));
+      if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-  }, [inView, target]);
-
-  return (
-    <span ref={ref}>
-      {count.toLocaleString()}{suffix}
-    </span>
-  );
+  }, [inView, end]);
+  return <span ref={ref}>{n.toLocaleString()}{suffix}</span>;
 }
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  visible: (i = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] } }),
-};
+const up = (delay = 0) => ({
+  hidden: { opacity: 0, y: 40 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] } },
+});
 
-const stagger = {
-  visible: { transition: { staggerChildren: 0.08 } },
-};
-
+/* ─── page ────────────────────────────────────────────────── */
 export default function Home() {
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [ticker, setTicker] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTicker((x) => x + 1), 50);
+    return () => clearInterval(t);
+  }, []);
+  const seconds = (ticker * 50) / 1000;
+  const hoursLost = ((seconds / 86400) * 4.7 * 1000).toFixed(3);
 
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
-      {/* ── Nav ── */}
-      <nav className="fixed top-0 inset-x-0 z-50 h-16 flex items-center px-6 glass-strong border-b border-white/5">
-        <div className="max-w-7xl mx-auto w-full flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="relative w-8 h-8">
-              <div className="absolute inset-0 rounded-full bg-primary blur-md opacity-60 group-hover:opacity-100 transition-opacity" />
-              <div className="relative w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                <div className="w-3 h-3 bg-white rounded-full" />
-              </div>
-            </div>
-            <div className="leading-none">
-              <span className="font-black text-base block">Sahwa</span>
-              <span className="font-arabic text-[11px] font-bold text-primary block">صحوة</span>
-            </div>
+    <div className="bg-[#090909] text-white min-h-screen font-sans overflow-x-hidden">
+
+      {/* ══ NAV ══ */}
+      <nav className="fixed top-0 inset-x-0 z-50 flex items-center justify-between px-6 md:px-12 h-14 border-b border-white/6"
+        style={{ background: "rgba(9,9,9,0.92)", backdropFilter: "blur(12px)" }}>
+        <Link href="/" className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-[#FF3B30] shadow-[0_0_8px_#FF3B30]" />
+          <span className="font-black text-sm tracking-tight">SAHWA <span className="font-arabic text-[#FF3B30]">صحوة</span></span>
+        </Link>
+        <div className="flex items-center gap-6">
+          <a href="#problem" className="hidden md:block text-xs font-bold text-white/40 hover:text-white transition-colors uppercase tracking-wider">المشكلة</a>
+          <a href="#solution" className="hidden md:block text-xs font-bold text-white/40 hover:text-white transition-colors uppercase tracking-wider">الحل</a>
+          <Link href="/signup">
+            <motion.button
+              whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
+              className="h-8 px-5 rounded-full bg-[#FF3B30] text-white text-xs font-black shadow-[0_0_20px_rgba(255,59,48,0.4)] hover:shadow-[0_0_30px_rgba(255,59,48,0.6)] transition-shadow"
+            >
+              ابدأ مجاناً
+            </motion.button>
           </Link>
-          <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-muted-foreground">
-            <a href="#problem" className="hover:text-foreground transition-colors">المشكلة</a>
-            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
-            <Link href="/pricing" className="hover:text-foreground transition-colors">Pricing</Link>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm font-bold text-muted-foreground hover:text-foreground transition-colors hidden sm:block">تسجيل الدخول</Link>
-            <Link href="/signup">
-              <Button className="rounded-full h-9 px-5 font-bold text-sm shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-0.5 transition-all">
-                ابدأ مجاناً
-              </Button>
-            </Link>
-          </div>
         </div>
       </nav>
 
-      {/* ── Hero ── */}
-      <section className="relative min-h-screen flex items-center justify-center px-6 overflow-hidden">
-        {/* Background orbs */}
-        <div className="absolute inset-0 aurora pointer-events-none" />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full bg-primary/8 blur-[120px] animate-aurora pointer-events-none" />
-        <div className="absolute top-1/2 right-0 w-[400px] h-[400px] rounded-full bg-secondary/8 blur-[100px] animate-float pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[350px] h-[350px] rounded-full bg-primary/6 blur-[80px] animate-float-delayed pointer-events-none" />
+      {/* ══ HERO ══ */}
+      <section className="min-h-screen flex flex-col items-center justify-center px-6 pt-14 relative">
+        {/* Grid background */}
+        <div className="absolute inset-0 opacity-[0.04]"
+          style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
 
-        <motion.div className="relative max-w-5xl mx-auto text-center space-y-8 pt-20">
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex items-center gap-2 glass rounded-full px-5 py-2 text-sm font-bold text-primary border border-primary/20"
-          >
-            <Flame className="w-3.5 h-3.5" />
-            +10,000 مصري صحوا — انضم إليهم
+        <div className="relative max-w-6xl mx-auto w-full text-center space-y-8 py-24">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+            className="inline-flex items-center gap-2 border border-[#FF3B30]/40 rounded-full px-4 py-1.5 text-xs font-black text-[#FF3B30] uppercase tracking-widest">
+            <div className="w-1.5 h-1.5 rounded-full bg-[#FF3B30] animate-pulse" />
+            Wake-up call for Egyptian youth
           </motion.div>
 
-          <motion.h1
-            initial="hidden"
-            animate="visible"
-            variants={stagger}
-            className="text-6xl md:text-8xl lg:text-9xl font-black tracking-tight leading-[1.0]"
-          >
-            <motion.span variants={fadeUp} className="block text-foreground">Wake up.</motion.span>
-            <motion.span variants={fadeUp} className="block text-gradient font-arabic mt-2" dir="rtl">
-              حياتك أكبر من شاشة
-            </motion.span>
-          </motion.h1>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15, duration: 0.7 }}
+            className="space-y-2">
+            <h1 className="text-[clamp(3rem,10vw,8rem)] font-black leading-[0.9] tracking-tighter">
+              <span className="block text-white/20 text-[0.55em] font-bold uppercase tracking-[0.3em] mb-4">since you opened this page</span>
+              <motion.span
+                key={Math.floor(seconds)}
+                className="block tabular-nums"
+                style={{ color: seconds < 10 ? "white" : seconds < 30 ? "#FFD60A" : "#FF3B30" }}
+              >
+                {hoursLost}
+              </motion.span>
+              <span className="block text-[0.35em] font-black text-white/30 uppercase tracking-[0.15em] mt-2">
+                hours of Egyptian youth time — lost to the feed
+              </span>
+            </h1>
+          </motion.div>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.6 }}
-            className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
-          >
-            منصة مصرية لمقاومة إدمان السوشيال ميديا وبناء عادات تغير حياتك.
-            <span className="block text-base mt-1 text-muted-foreground/60">Break free from brain rot. Built for Egypt.</span>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}
+            className="font-arabic text-xl md:text-2xl font-black text-white/60 max-w-2xl mx-auto leading-relaxed" dir="rtl">
+            الرقم ده بيكبر. كل ثانية. طول ما إحنا بنسكرول.
           </motion.p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65, duration: 0.6 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2"
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/signup">
-              <Button
-                size="lg"
-                className="group rounded-full h-14 px-10 text-lg font-black shadow-xl shadow-primary/30 hover:shadow-primary/50 hover:-translate-y-1 transition-all duration-300 animate-pulse-glow"
-              >
+              <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                className="group inline-flex items-center gap-3 h-14 px-8 rounded-full bg-[#FF3B30] text-white font-black text-base shadow-[0_0_40px_rgba(255,59,48,0.35)] hover:shadow-[0_0_60px_rgba(255,59,48,0.5)] transition-all">
                 ابدأ صحوتك — مجاناً
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-              </Button>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </motion.button>
+            </Link>
+            <a href="#problem">
+              <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-2 h-14 px-8 rounded-full border border-white/10 text-white/50 hover:text-white hover:border-white/25 font-bold text-sm transition-all">
+                <ArrowDown className="w-4 h-4" /> اعرف المشكلة
+              </motion.button>
+            </a>
+          </motion.div>
+        </div>
+
+        {/* Scroll cue */}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2">
+          <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 2 }}
+            className="text-white/20 text-xs font-bold uppercase tracking-widest flex flex-col items-center gap-2">
+            <span>Scroll</span>
+            <ArrowDown className="w-3 h-3" />
+          </motion.div>
+        </motion.div>
+      </section>
+
+      {/* ══ RAW STATS BAR ══ */}
+      <section className="border-y border-white/8 py-10 px-6 overflow-hidden" style={{ background: "#0f0f0f" }}>
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/8">
+            {[
+              { n: 4.7,   suffix: "h",  label: "per day",          ar: "ساعة يومياً على الموبايل" },
+              { n: 71,    suffix: "",   label: "days per year",     ar: "يوم من عمرك بيضيع كل سنة" },
+              { n: 78,    suffix: "%",  label: "can't focus 10min", ar: "من الطلاب مش قادرين يركزوا ١٠ دقائق" },
+            ].map((s, i) => (
+              <motion.div key={i} initial="hidden" whileInView="visible" viewport={{ once: true }}
+                variants={up(i * 0.1)}
+                className="bg-[#0f0f0f] px-8 py-8 space-y-2">
+                <div className="text-5xl font-black tabular-nums text-[#FF3B30]">
+                  <CountUp end={s.n} suffix={s.suffix} />
+                </div>
+                <p className="text-xs font-black text-white/30 uppercase tracking-widest">{s.label}</p>
+                <p className="font-arabic text-sm text-white/50 font-bold" dir="rtl">{s.ar}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ══ PROBLEM DEEP DIVE ══ */}
+      <section id="problem" className="py-28 px-6">
+        <div className="max-w-6xl mx-auto space-y-24">
+
+          {/* Section label */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}>
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-6 h-px bg-[#FF3B30]" />
+              <span className="text-[10px] font-black text-[#FF3B30] uppercase tracking-[0.3em]">The Problem · المشكلة</span>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-black leading-[0.9] tracking-tight max-w-3xl">
+              The phone isn't just distracting you.<br />
+              <span style={{ color: "#FF3B30" }}>It's rewiring you.</span>
+            </h2>
+            <p className="font-arabic text-2xl font-black text-white/50 mt-6 max-w-xl" dir="rtl">
+              الموبايل مش بس بيشتت انتباهك. هو بيعيد برمجة دماغك.
+            </p>
+          </motion.div>
+
+          {/* How it works — 3 stages */}
+          <div className="space-y-0">
+            {BRAIN_STAGES.map((stage, i) => (
+              <motion.div key={stage.num}
+                initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-60px" }}
+                variants={up(0.05)}
+                className="grid md:grid-cols-2 gap-0 border-t border-white/6 py-16 md:py-20"
+              >
+                <div className="space-y-5 pr-0 md:pr-16">
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-white/20">{stage.num}</span>
+                    <div className="h-px flex-1 bg-white/6" />
+                  </div>
+                  <h3 className="text-4xl md:text-5xl font-black leading-none tracking-tight" style={{ color: stage.color }}>
+                    {stage.title}
+                  </h3>
+                  <p className="font-arabic text-xl font-bold text-white/40" dir="rtl">{stage.titleAr}</p>
+                  <p className="text-white/60 text-sm leading-7 max-w-sm">{stage.body}</p>
+                  <p className="font-arabic text-sm text-white/30 leading-7 max-w-sm" dir="rtl">{stage.bodyAr}</p>
+                </div>
+                <div className="flex items-center justify-start md:justify-end mt-10 md:mt-0">
+                  <div className="space-y-2">
+                    <div className="text-[clamp(4rem,12vw,7rem)] font-black leading-none tabular-nums" style={{ color: stage.color }}>
+                      {stage.stat}
+                    </div>
+                    <p className="text-xs font-black text-white/30 uppercase tracking-widest max-w-[14ch]">{stage.statLabel}</p>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Time breakdown visual */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}
+            className="border border-white/8 rounded-2xl p-8 md:p-12 space-y-8" style={{ background: "#0f0f0f" }}>
+            <div>
+              <h3 className="text-2xl font-black">Where your 4.7 hours go</h3>
+              <p className="font-arabic text-base text-white/40 font-bold mt-1" dir="rtl">فين بتروح الـ ٤.٧ ساعة دول؟</p>
+            </div>
+            <div className="space-y-4">
+              {HOURS_LOST.map((item) => (
+                <div key={item.app} className="space-y-2">
+                  <div className="flex justify-between text-sm font-black">
+                    <span>{item.app} <span className="font-arabic text-white/30 font-bold">{item.ar}</span></span>
+                    <span style={{ color: item.color }}>{item.hours}h</span>
+                  </div>
+                  <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${(parseFloat(item.hours) / 4.7) * 100}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+                      className="h-full rounded-full"
+                      style={{ background: item.color }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-white/20 font-bold uppercase tracking-wider">
+              Total: 4.7h/day = 71 days/year = 5 years lost by age 30
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ══ CONFRONTATIONAL BREAK ══ */}
+      <section className="py-24 px-6 border-y border-[#FF3B30]/20" style={{ background: "#0d0000" }}>
+        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}
+          className="max-w-4xl mx-auto text-center space-y-6">
+          <p className="text-[10px] font-black text-[#FF3B30] uppercase tracking-[0.35em]">The reality check · الصدمة</p>
+          <h2 className="text-5xl md:text-7xl font-black leading-[0.9] tracking-tight" dir="rtl">
+            <span className="text-white/20">لو عندك </span>
+            <span className="text-[#FFD60A]">٢٢ سنة</span>
+            <span className="text-white/20"> النهارده،</span>
+            <br />
+            <span className="text-white/20">هتكون عندك </span>
+            <span className="text-[#FF3B30]">٢٧</span>
+            <span className="text-white/20"> قبل ما تحس بيها</span>
+          </h2>
+          <p className="font-arabic text-xl text-white/40 font-bold max-w-2xl mx-auto" dir="rtl">
+            الـ ٥ سنين دول مش هيروحوا في سفر أو شغل أو حب. هيروحوا في سكرول.
+            ما فيش ريلز يستاهل يوم من عمرك.
+          </p>
+        </motion.div>
+      </section>
+
+      {/* ══ SOLUTION ══ */}
+      <section id="solution" className="py-28 px-6">
+        <div className="max-w-6xl mx-auto space-y-20">
+
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}>
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-6 h-px bg-white/20" />
+              <span className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">The Solution · الحل</span>
+            </div>
+            <h2 className="text-5xl md:text-6xl font-black leading-[0.95] tracking-tight max-w-3xl">
+              You can't fight the algorithm alone.<br />
+              <span className="text-white/40">But you can build systems.</span>
+            </h2>
+            <p className="font-arabic text-xl text-white/40 font-bold mt-6 max-w-xl" dir="rtl">
+              مش هتقدر تحارب الخوارزمية لوحدك. بس تقدر تبني أنظمة أقوى منها.
+            </p>
+          </motion.div>
+
+          {/* 4-step solution */}
+          <div className="grid md:grid-cols-2 gap-px bg-white/6">
+            {SOLUTION_STEPS.map((step, i) => (
+              <motion.div key={step.n}
+                initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-40px" }}
+                variants={up(i * 0.08)}
+                className="bg-[#090909] p-8 md:p-10 space-y-4 group hover:bg-[#0f0f0f] transition-colors"
+              >
+                <div className="flex items-start justify-between">
+                  <span className="text-6xl font-black text-white/6 group-hover:text-white/10 transition-colors tabular-nums">{step.n}</span>
+                  <span className="font-arabic text-3xl font-black text-white group-hover:text-[#FFD60A] transition-colors">{step.title}</span>
+                </div>
+                <h3 className="text-base font-black text-white/40 uppercase tracking-wider">{step.en}</h3>
+                <p className="text-sm text-white/40 leading-7">{step.body}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Feature grid — minimal */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}
+            className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            {[
+              { icon: "⏱", label: "Focus Timer",  ar: "مؤقت بومودورو",   href: "/timer" },
+              { icon: "✅", label: "Habit Tracker", ar: "تتبع العادات",    href: "/habits" },
+              { icon: "⚡", label: "30-Day Challenges", ar: "تحديات ٣٠ يوم", href: "/challenges" },
+              { icon: "📖", label: "Science Articles",  ar: "مقالات علمية",  href: "/articles" },
+              { icon: "🏆", label: "Leaderboard",   ar: "المتصدرون",       href: "/leaderboard" },
+              { icon: "🔥", label: "Streak System", ar: "سلسلة الأيام",   href: "/dashboard" },
+            ].map((f) => (
+              <Link key={f.label} href={f.href}>
+                <motion.div whileHover={{ scale: 1.02, borderColor: "rgba(255,59,48,0.3)" }}
+                  className="border border-white/6 rounded-xl p-4 space-y-2 cursor-pointer hover:bg-[#130000] transition-colors">
+                  <span className="text-2xl">{f.icon}</span>
+                  <p className="font-black text-sm">{f.label}</p>
+                  <p className="font-arabic text-xs text-white/30 font-bold" dir="rtl">{f.ar}</p>
+                </motion.div>
+              </Link>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ══ FINAL CTA ══ */}
+      <section className="py-32 px-6 border-t border-white/6">
+        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={up()}
+          className="max-w-4xl mx-auto text-center space-y-8">
+          <h2 className="text-6xl md:text-8xl font-black leading-[0.88] tracking-tighter" dir="rtl">
+            الصحوة<br />
+            <span style={{ color: "#FF3B30" }}>ابدأها</span><br />
+            <span className="text-white/25">دلوقتي.</span>
+          </h2>
+          <p className="text-white/30 text-sm max-w-md mx-auto font-bold">
+            Free forever · أسعار بالجنيه المصري · No credit card needed
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <Link href="/signup">
+              <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}
+                className="group h-16 px-12 rounded-full bg-[#FF3B30] text-white font-black text-lg shadow-[0_0_60px_rgba(255,59,48,0.4)] hover:shadow-[0_0_80px_rgba(255,59,48,0.6)] transition-all flex items-center gap-3">
+                ابدأ صحوتك — مجاناً
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </motion.button>
             </Link>
             <Link href="/dashboard">
-              <Button
-                size="lg"
-                variant="outline"
-                className="rounded-full h-14 px-8 text-lg font-bold glass border-white/10 hover:border-primary/40 hover:-translate-y-0.5 transition-all"
-              >
-                جرّب الداشبورد
-              </Button>
+              <motion.button whileHover={{ scale: 1.02 }}
+                className="h-16 px-8 rounded-full border border-white/10 text-white/40 hover:text-white hover:border-white/20 font-bold text-sm transition-all">
+                جرّب الداشبورد أولاً
+              </motion.button>
             </Link>
-          </motion.div>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-            className="text-sm text-muted-foreground/50"
-          >
-            لا ائتمان مطلوب · Free plan available · أسعار بالجنيه المصري
-          </motion.p>
-
-          {/* Floating preview cards */}
-          <div className="relative mt-16 h-24 hidden md:block">
-            {[
-              { x: -280, delay: 0,   icon: "🔥", label: "12 day streak", ar: "سلسلة ١٢ يوم" },
-              { x: 0,    delay: 0.2, icon: "⏱️", label: "Focus session", ar: "جلسة تركيز" },
-              { x: 280,  delay: 0.4, icon: "🏆", label: "Challenge done", ar: "تحدي منجز" },
-            ].map((card) => (
-              <motion.div
-                key={card.label}
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.9 + card.delay, duration: 0.7, ease: [0.22,1,0.36,1] }}
-                style={{ x: card.x }}
-                className="absolute top-0 left-1/2 -translate-x-1/2 glass rounded-2xl px-5 py-3 flex items-center gap-3 border border-white/8 animate-float"
-              >
-                <span className="text-xl">{card.icon}</span>
-                <div className="text-left">
-                  <div className="text-sm font-bold">{card.label}</div>
-                  <div className="font-arabic text-xs text-muted-foreground" dir="rtl">{card.ar}</div>
-                </div>
-              </motion.div>
-            ))}
           </div>
-        </motion.div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.5 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
-        >
-          <span className="text-xs text-muted-foreground/40 font-medium uppercase tracking-widest">Scroll</span>
-          <motion.div
-            animate={{ y: [0, 6, 0] }}
-            transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-            className="w-5 h-8 rounded-full border border-white/10 flex items-start justify-center pt-1.5"
-          >
-            <div className="w-1 h-2 rounded-full bg-primary/60" />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* ── Problem Section ── */}
-      <section id="problem" className="py-28 px-6 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/3 to-transparent pointer-events-none" />
-        <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-            className="text-center mb-16 space-y-4"
-          >
-            <motion.div variants={fadeUp} className="inline-block glass rounded-full px-4 py-1.5 text-xs font-bold text-secondary uppercase tracking-widest border border-secondary/20">
-              The Problem
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-4xl md:text-5xl font-black leading-tight">
-              أنت مش لوحدك في المشكلة دي
-            </motion.h2>
-            <motion.p variants={fadeUp} className="text-muted-foreground text-lg max-w-xl mx-auto">
-              The algorithm is engineered to steal your life. Here's how it's working on Egyptian youth.
-            </motion.p>
-          </motion.div>
-
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-            className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-16"
-          >
-            {PROBLEMS.map((p, i) => (
-              <motion.div
-                key={p.text}
-                variants={fadeUp}
-                custom={i}
-                whileHover={{ scale: 1.03, y: -2 }}
-                className="glass rounded-2xl p-4 flex items-center gap-3 border border-white/5 hover:border-primary/20 transition-colors cursor-default"
-              >
-                <span className="text-2xl">{p.emoji}</span>
-                <div>
-                  <div className="font-bold text-sm">{p.text}</div>
-                  <div className="font-arabic text-xs text-muted-foreground" dir="rtl">{p.ar}</div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-            className="grid md:grid-cols-3 gap-8 text-center"
-          >
-            {STATS.map((s, i) => (
-              <motion.div key={s.label} variants={fadeUp} custom={i} className="space-y-2">
-                <div className="text-5xl md:text-6xl font-black text-gradient-fire">
-                  <AnimatedCounter target={s.value} suffix={s.suffix} />
-                </div>
-                <p className="font-bold text-foreground">{s.label}</p>
-                <p className="font-arabic text-sm text-primary" dir="rtl">{s.labelAr}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── Features ── */}
-      <section id="features" className="py-28 px-6">
-        <div className="max-w-5xl mx-auto">
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-            className="text-center mb-16 space-y-4"
-          >
-            <motion.div variants={fadeUp} className="inline-block glass rounded-full px-4 py-1.5 text-xs font-bold text-primary uppercase tracking-widest border border-primary/20">
-              The Solution
-            </motion.div>
-            <motion.h2 variants={fadeUp} className="text-4xl md:text-5xl font-black">
-              الحل الحقيقي في <span className="text-gradient">صحوة</span>
-            </motion.h2>
-          </motion.div>
-
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-5"
-          >
-            {FEATURES.map(({ icon: Icon, title, titleAr, desc, color, glow }, i) => (
-              <motion.div
-                key={title}
-                variants={fadeUp}
-                custom={i}
-                whileHover={{ scale: 1.02, y: -4 }}
-                onHoverStart={() => setHovered(i)}
-                onHoverEnd={() => setHovered(null)}
-                className="relative glass rounded-2xl p-6 border border-white/5 hover:border-white/10 transition-all group overflow-hidden cursor-default"
-                style={{ boxShadow: hovered === i ? `0 8px 40px ${glow}` : "none" }}
-              >
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${color} opacity-0 group-hover:opacity-5 transition-opacity rounded-2xl`}
-                />
-                <div className={`relative w-11 h-11 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center mb-4 shadow-lg`}>
-                  <Icon className="w-5 h-5 text-white" />
-                </div>
-                <h3 className="font-black text-base">{title}</h3>
-                <p className="font-arabic text-sm text-primary font-bold mb-2 mt-0.5" dir="rtl">{titleAr}</p>
-                <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── CTA ── */}
-      <section className="py-28 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="relative max-w-3xl mx-auto text-center space-y-8">
-          <motion.div
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger}
-          >
-            <motion.div variants={fadeUp} className="text-5xl md:text-6xl font-arabic font-black text-gradient" dir="rtl">
-              استيقظ. ابدأ. غيّر.
-            </motion.div>
-            <motion.p variants={fadeUp} className="text-xl text-muted-foreground mt-6">
-              Thousands of Egyptians chose their life over the timeline.
-              <span className="block text-sm mt-1 text-muted-foreground/60">Free forever, or go Pro for 49 EGP/month.</span>
-            </motion.p>
-            <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-              <Link href="/signup">
-                <Button size="lg" className="group rounded-full h-14 px-10 text-lg font-black shadow-xl shadow-primary/30 hover:-translate-y-1 transition-all animate-pulse-glow">
-                  ابدأ صحوتك دلوقتي
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
-              <Link href="/pricing">
-                <Button size="lg" variant="outline" className="rounded-full h-14 px-8 text-lg font-bold glass border-white/10 hover:border-primary/30 transition-all">
-                  View Pricing <span className="font-arabic mr-1">الأسعار</span>
-                </Button>
-              </Link>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── Footer ── */}
-      <footer className="py-10 px-6 border-t border-white/5">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center">
-              <div className="w-2.5 h-2.5 bg-white rounded-full" />
-            </div>
-            <span className="font-black text-sm">Sahwa <span className="font-arabic text-primary">صحوة</span></span>
-          </div>
-          <p className="text-sm text-muted-foreground/50 text-center">
-            Made in Egypt, for Egypt. Break free from brain rot.
+          <p className="text-[10px] text-white/15 font-black uppercase tracking-[0.3em]">
+            +10,000 Egyptian youth already awake · ١٠٠٠٠+ مصري صحوا
           </p>
-          <div className="flex gap-5 text-sm font-semibold text-muted-foreground/60">
-            <Link href="/pricing" className="hover:text-primary transition-colors">الأسعار</Link>
-            <Link href="/articles" className="hover:text-primary transition-colors">المقالات</Link>
-            <Link href="/login" className="hover:text-primary transition-colors">دخول</Link>
-          </div>
+        </motion.div>
+      </section>
+
+      {/* ══ FOOTER ══ */}
+      <footer className="py-8 px-6 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-[#FF3B30]" />
+          <span className="font-black text-xs">SAHWA <span className="font-arabic text-[#FF3B30]">صحوة</span></span>
+        </div>
+        <p className="text-[10px] text-white/20 font-bold uppercase tracking-widest text-center">
+          Made in Egypt, for Egypt. Break free.
+        </p>
+        <div className="flex gap-5 text-xs font-black text-white/20">
+          <Link href="/pricing" className="hover:text-[#FF3B30] transition-colors">Pricing</Link>
+          <Link href="/articles" className="hover:text-[#FF3B30] transition-colors">Articles</Link>
+          <Link href="/login" className="hover:text-[#FF3B30] transition-colors">Login</Link>
         </div>
       </footer>
     </div>
