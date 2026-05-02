@@ -337,6 +337,38 @@ paths:
                 items:
                   $ref: "#/components/schemas/SubscriptionPlan"
 
+  /focus-sessions:
+    post:
+      operationId: logFocusSession
+      tags: [habits]
+      summary: Log a completed focus session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogFocusSessionBody"
+      responses:
+        "201":
+          description: Logged session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FocusSessionSummary"
+
+  /focus-sessions/today:
+    get:
+      operationId: getTodayFocusSessions
+      tags: [habits]
+      summary: Get today's focus session stats for the current user
+      responses:
+        "200":
+          description: Today's focus session stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FocusSessionSummary"
+
   /auth/user:
     get:
       operationId: getCurrentAuthUser
@@ -391,6 +423,15 @@ components:
           type: string
       required: [status]
 
+    DayCompletion:
+      type: object
+      properties:
+        day:
+          type: string
+        val:
+          type: integer
+      required: [day, val]
+
     DashboardSummary:
       type: object
       properties:
@@ -406,6 +447,10 @@ components:
           type: number
         totalPoints:
           type: integer
+        weeklyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayCompletion"
         recentActivity:
           type: array
           items:
@@ -425,6 +470,7 @@ components:
         - activeChallenges
         - weeklyCompletionRate
         - totalPoints
+        - weeklyBreakdown
         - recentActivity
 
     Habit:
@@ -626,6 +672,22 @@ components:
         popular:
           type: boolean
       required: [id, name, nameAr, price, currency, billingPeriod, features, featuresAr, popular]
+
+    LogFocusSessionBody:
+      type: object
+      properties:
+        durationMinutes:
+          type: integer
+      required: [durationMinutes]
+
+    FocusSessionSummary:
+      type: object
+      properties:
+        sessionsToday:
+          type: integer
+        minutesToday:
+          type: integer
+      required: [sessionsToday, minutesToday]
 
     AuthUser:
       type: object

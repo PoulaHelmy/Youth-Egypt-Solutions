@@ -24,6 +24,12 @@ export const GetDashboardSummaryResponse = zod.object({
   activeChallenges: zod.number(),
   weeklyCompletionRate: zod.number(),
   totalPoints: zod.number(),
+  weeklyBreakdown: zod.array(
+    zod.object({
+      day: zod.string(),
+      val: zod.number(),
+    }),
+  ),
   recentActivity: zod.array(
     zod.object({
       type: zod.string(),
@@ -377,6 +383,21 @@ export const ListSubscriptionPlansResponseItem = zod.object({
 export const ListSubscriptionPlansResponse = zod.array(
   ListSubscriptionPlansResponseItem,
 );
+
+/**
+ * @summary Log a completed focus session
+ */
+export const LogFocusSessionBody = zod.object({
+  durationMinutes: zod.number(),
+});
+
+/**
+ * @summary Get today's focus session stats for the current user
+ */
+export const GetTodayFocusSessionsResponse = zod.object({
+  sessionsToday: zod.number(),
+  minutesToday: zod.number(),
+});
 
 /**
  * @summary Get the current authenticated user

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useGetDashboardSummary } from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { Skeleton } from "@/components/ui/skeleton";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Target, Trophy, Activity, ArrowRight, Timer, Zap, TrendingUp } from "lucide-react";
+import { Flame, Target, Trophy, Activity, ArrowRight, Timer, Zap } from "lucide-react";
 import { Link } from "wouter";
 import AppLayout from "@/components/AppLayout";
 import { BarChart, Bar, XAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
@@ -17,17 +18,13 @@ const WISDOM = [
   { ar: "التكرار يعلّم الشطار", en: "Repetition teaches the clever ones" },
 ];
 
-const DAYS_AR = ["أح", "اث", "ثل", "أر", "خم", "جم", "سب"];
-const CHART_DATA = [
-  { day: "Sat", val: 40 }, { day: "Sun", val: 65 }, { day: "Mon", val: 35 },
-  { day: "Tue", val: 80 }, { day: "Wed", val: 55 }, { day: "Thu", val: 90 },
-  { day: "Fri", val: 70 },
-];
-
-function CountUp({ target, duration = 1600 }: { target: number; duration?: number }) {
+function CountUp({ target, duration = 1400 }: { target: number; duration?: number }) {
   const [count, setCount] = useState(0);
   const started = useRef(false);
-
+  useEffect(() => {
+    started.current = false;
+    setCount(0);
+  }, [target]);
   useEffect(() => {
     if (started.current || target === 0) { setCount(target); return; }
     started.current = true;
@@ -41,7 +38,6 @@ function CountUp({ target, duration = 1600 }: { target: number; duration?: numbe
     };
     requestAnimationFrame(step);
   }, [target, duration]);
-
   return <>{count}</>;
 }
 
@@ -50,63 +46,27 @@ const fadeUp = {
   visible: (i = 0) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.5, ease: [0.22,1,0.36,1] } }),
 };
 
-const STAT_CARDS = (summary: any) => [
-  {
-    label: "Current Streak",
-    labelAr: "أيام متتالية",
-    value: summary.currentStreak,
-    unit: "days",
-    icon: Flame,
-    iconColor: "text-orange-400",
-    iconBg: "bg-orange-500/10",
-    glowColor: "from-orange-500/20 to-transparent",
-    accentColor: "text-orange-400",
-  },
-  {
-    label: "Done Today",
-    labelAr: "عادات اليوم",
-    value: summary.completedToday,
-    unit: `/ ${summary.totalHabits}`,
-    icon: Target,
-    iconColor: "text-violet-400",
-    iconBg: "bg-violet-500/10",
-    glowColor: "from-violet-500/20 to-transparent",
-    accentColor: "text-violet-400",
-  },
-  {
-    label: "Total Points",
-    labelAr: "نقطة مكتسبة",
-    value: summary.totalPoints,
-    unit: "pts",
-    icon: Trophy,
-    iconColor: "text-amber-400",
-    iconBg: "bg-amber-500/10",
-    glowColor: "from-amber-500/20 to-transparent",
-    accentColor: "text-amber-400",
-  },
-  {
-    label: "Active Challenges",
-    labelAr: "تحديات جارية",
-    value: summary.activeChallenges,
-    unit: "",
-    icon: Activity,
-    iconColor: "text-blue-400",
-    iconBg: "bg-blue-500/10",
-    glowColor: "from-blue-500/20 to-transparent",
-    accentColor: "text-blue-400",
-  },
-];
-
 const COMMUNITY = [
-  { value: "10,847", label: "Egyptians Awakened", ar: "مصري صحوا", emoji: "🇪🇬", color: "text-green-400" },
-  { value: "248k+", label: "Hours Reclaimed", ar: "ساعة استُرجعت", emoji: "⏰", color: "text-blue-400" },
-  { value: "32k+", label: "Challenges Done", ar: "تحدي تم", emoji: "🏆", color: "text-amber-400" },
-  { value: "1.2M+", label: "Habits Logged", ar: "عادة سُجّلت", emoji: "✅", color: "text-violet-400" },
+  { value: "10,847+", label: "Egyptians Awakened", ar: "مصري صحوا", emoji: "🇪🇬", color: "text-green-400" },
+  { value: "248k+",   label: "Hours Reclaimed",    ar: "ساعة استُرجعت", emoji: "⏰", color: "text-blue-400" },
+  { value: "32k+",    label: "Challenges Done",    ar: "تحدي تم",     emoji: "🏆", color: "text-amber-400" },
+  { value: "1.2M+",   label: "Habits Logged",      ar: "عادة سُجّلت", emoji: "✅", color: "text-violet-400" },
 ];
 
 export default function Dashboard() {
   const { data: summary, isLoading, error } = useGetDashboardSummary();
+  const { user } = useAuth();
   const wisdom = WISDOM[new Date().getDay() % WISDOM.length];
+
+  const firstName = user?.firstName ?? null;
+  const greeting = firstName ? `أهلاً ${firstName}` : "أهلاً بيك";
+
+  const STAT_CARDS = (s: typeof summary & {}) => [
+    { label: "Current Streak", labelAr: "أيام متتالية", value: s!.currentStreak, unit: "days", icon: Flame, iconColor: "text-orange-400", iconBg: "bg-orange-500/10", glowColor: "from-orange-500/20 to-transparent", accentColor: "text-orange-400" },
+    { label: "Done Today", labelAr: "عادات اليوم", value: s!.completedToday, unit: `/ ${s!.totalHabits}`, icon: Target, iconColor: "text-violet-400", iconBg: "bg-violet-500/10", glowColor: "from-violet-500/20 to-transparent", accentColor: "text-violet-400" },
+    { label: "Total Points", labelAr: "نقطة مكتسبة", value: s!.totalPoints, unit: "pts", icon: Trophy, iconColor: "text-amber-400", iconBg: "bg-amber-500/10", glowColor: "from-amber-500/20 to-transparent", accentColor: "text-amber-400" },
+    { label: "Active Challenges", labelAr: "تحديات جارية", value: s!.activeChallenges, unit: "", icon: Activity, iconColor: "text-blue-400", iconBg: "bg-blue-500/10", glowColor: "from-blue-500/20 to-transparent", accentColor: "text-blue-400" },
+  ];
 
   return (
     <AppLayout>
@@ -114,8 +74,7 @@ export default function Dashboard() {
 
         {/* Wisdom banner */}
         <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22,1,0.36,1] }}
           className="relative overflow-hidden rounded-2xl glass border border-primary/15 px-5 py-4 flex flex-col md:flex-row md:items-center gap-3"
         >
@@ -142,36 +101,31 @@ export default function Dashboard() {
           </div>
         ) : (
           <>
-            {/* Header */}
+            {/* Header with real user name */}
             <motion.header
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
               className="flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
               <div>
                 <h1 className="text-2xl md:text-3xl font-black tracking-tight">
-                  Good day! <span className="text-primary font-arabic">أهلاً بيك</span> 👋
+                  Good day! <span className="text-primary font-arabic">{greeting}</span> 👋
                 </h1>
                 <p className="text-muted-foreground text-sm mt-0.5">Stay awake. Every habit counts.</p>
               </div>
               <div className="flex gap-2 flex-wrap">
                 <Link href="/timer">
-                  <motion.button
-                    whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                  <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                     className="inline-flex items-center gap-2 rounded-full text-sm font-bold glass border border-white/8 hover:border-primary/30 transition-colors h-9 px-4"
                   >
-                    <Timer className="w-3.5 h-3.5 text-primary" />
-                    Focus Timer
+                    <Timer className="w-3.5 h-3.5 text-primary" /> Focus Timer
                   </motion.button>
                 </Link>
                 <Link href="/habits">
-                  <motion.button
-                    whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+                  <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
                     className="inline-flex items-center gap-2 rounded-full text-sm font-black bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all h-9 px-5"
                   >
-                    <Zap className="w-3.5 h-3.5" />
-                    Log Habits
+                    <Zap className="w-3.5 h-3.5" /> Log Habits
                   </motion.button>
                 </Link>
               </div>
@@ -184,11 +138,7 @@ export default function Dashboard() {
               className="grid grid-cols-2 lg:grid-cols-4 gap-4"
             >
               {STAT_CARDS(summary).map((card, i) => (
-                <motion.div
-                  key={card.label}
-                  variants={fadeUp}
-                  custom={i}
-                  whileHover={{ y: -3, scale: 1.01 }}
+                <motion.div key={card.label} variants={fadeUp} custom={i} whileHover={{ y: -3, scale: 1.01 }}
                   className="relative overflow-hidden glass rounded-2xl border border-white/5 hover:border-white/10 p-5 transition-all"
                 >
                   <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl ${card.glowColor} rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 pointer-events-none`} />
@@ -203,7 +153,7 @@ export default function Dashboard() {
                   </div>
                   <div className="relative flex items-end gap-1.5">
                     <span className={`text-4xl font-black tabular-nums ${card.accentColor}`}>
-                      <CountUp target={card.value} />
+                      <CountUp target={typeof card.value === "number" ? card.value : 0} />
                     </span>
                     <span className="text-sm text-muted-foreground font-semibold mb-1">{card.unit}</span>
                   </div>
@@ -227,8 +177,9 @@ export default function Dashboard() {
                 </div>
                 <div className="h-44">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={CHART_DATA} barSize={28}>
-                      <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "hsl(240 10% 45%)", fontSize: 11, fontWeight: 600 }} />
+                    <BarChart data={summary.weeklyBreakdown} barSize={28}>
+                      <XAxis dataKey="day" axisLine={false} tickLine={false}
+                        tick={{ fill: "hsl(240 10% 45%)", fontSize: 11, fontWeight: 600 }} />
                       <Tooltip
                         cursor={{ fill: "rgba(139,92,246,0.06)", radius: 8 }}
                         contentStyle={{ background: "rgba(16,16,28,0.95)", border: "1px solid rgba(139,92,246,0.2)", borderRadius: 12, fontSize: 12, fontWeight: 700 }}
@@ -236,10 +187,10 @@ export default function Dashboard() {
                         itemStyle={{ color: "hsl(258 90% 70%)" }}
                       />
                       <Bar dataKey="val" radius={[6,6,0,0]}>
-                        {CHART_DATA.map((entry, index) => (
+                        {summary.weeklyBreakdown.map((entry, index) => (
                           <Cell
                             key={index}
-                            fill={index === CHART_DATA.length - 1 ? "hsl(258 90% 65%)" : "rgba(139,92,246,0.25)"}
+                            fill={index === summary.weeklyBreakdown.length - 1 ? "hsl(258 90% 65%)" : "rgba(139,92,246,0.25)"}
                           />
                         ))}
                       </Bar>
@@ -269,11 +220,9 @@ export default function Dashboard() {
                       <p className="font-arabic text-xs mt-1" dir="rtl">ابدأ بتسجيل أول عادة</p>
                     </div>
                   ) : (
-                    summary.recentActivity.map((a: any, i: number) => (
-                      <motion.div
-                        key={i}
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
+                    summary.recentActivity.map((a, i) => (
+                      <motion.div key={i}
+                        initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.5 + i * 0.05 }}
                         className="flex items-start gap-2.5 p-2.5 rounded-xl hover:bg-white/3 transition-colors"
                       >
@@ -297,10 +246,8 @@ export default function Dashboard() {
               transition={{ delay: 0.55 }}
               className="grid grid-cols-2 md:grid-cols-4 gap-3"
             >
-              {COMMUNITY.map((s, i) => (
-                <motion.div
-                  key={s.label}
-                  whileHover={{ y: -2, scale: 1.01 }}
+              {COMMUNITY.map((s) => (
+                <motion.div key={s.label} whileHover={{ y: -2, scale: 1.01 }}
                   className="glass rounded-2xl border border-white/5 hover:border-white/10 p-4 text-center transition-all"
                 >
                   <div className="text-2xl mb-1">{s.emoji}</div>

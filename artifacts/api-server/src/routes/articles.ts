@@ -24,7 +24,10 @@ router.get("/articles/:id", async (req, res) => {
   try {
     const { id } = GetArticleParams.parse({ id: Number(req.params.id) });
     const [article] = await db.select().from(articlesTable).where(eq(articlesTable.id, id));
-    if (!article) return res.status(404).json({ error: "Not found" });
+    if (!article) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     res.json(article);
   } catch (err) {
     req.log.error({ err }, "Failed to get article");

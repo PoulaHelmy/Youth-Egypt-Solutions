@@ -9,6 +9,11 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface DayCompletion {
+  day: string;
+  val: number;
+}
+
 export type DashboardSummaryRecentActivityItem = {
   type: string;
   description: string;
@@ -22,6 +27,7 @@ export interface DashboardSummary {
   activeChallenges: number;
   weeklyCompletionRate: number;
   totalPoints: number;
+  weeklyBreakdown: DayCompletion[];
   recentActivity: DashboardSummaryRecentActivityItem[];
 }
 
@@ -201,6 +207,15 @@ export interface SubscriptionPlan {
   features: string[];
   featuresAr: string[];
   popular: boolean;
+}
+
+export interface LogFocusSessionBody {
+  durationMinutes: number;
+}
+
+export interface FocusSessionSummary {
+  sessionsToday: number;
+  minutesToday: number;
 }
 
 export interface AuthUser {

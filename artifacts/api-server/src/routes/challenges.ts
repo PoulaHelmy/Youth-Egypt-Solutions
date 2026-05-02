@@ -26,7 +26,10 @@ router.get("/challenges/:id", async (req, res) => {
   try {
     const { id } = GetChallengeParams.parse({ id: Number(req.params.id) });
     const [challenge] = await db.select().from(challengesTable).where(eq(challengesTable.id, id));
-    if (!challenge) return res.status(404).json({ error: "Not found" });
+    if (!challenge) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     res.json(challenge);
   } catch (err) {
     req.log.error({ err }, "Failed to get challenge");
@@ -61,7 +64,8 @@ router.post("/user-challenges", requireAuth, async (req, res) => {
   try {
     const parsed = JoinChallengeBody.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: parsed.error.flatten() });
+      return;
     }
     const { challengeId } = parsed.data;
     const userId = req.user!.id;
@@ -89,14 +93,18 @@ router.put("/user-challenges/:id/progress", requireAuth, async (req, res) => {
     const { id } = UpdateChallengeProgressParams.parse({ id: Number(req.params.id) });
     const parsed = UpdateChallengeProgressBody.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: parsed.error.flatten() });
+      return;
     }
     const { progressDays } = parsed.data;
     const [existing] = await db
       .select()
       .from(userChallengesTable)
       .where(and(eq(userChallengesTable.id, id), eq(userChallengesTable.userId, req.user!.id)));
-    if (!existing) return res.status(404).json({ error: "Not found" });
+    if (!existing) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
 
     const [challenge] = await db
       .select()

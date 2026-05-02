@@ -23,6 +23,7 @@ import type {
   DashboardSummary,
   ExchangeMobileAuthorizationCodeBody,
   ExchangeMobileAuthorizationCodeResponse,
+  FocusSessionSummary,
   GetCurrentAuthUserResponse,
   Habit,
   HabitCompletion,
@@ -30,6 +31,7 @@ import type {
   JoinChallengeBody,
   LeaderboardEntry,
   ListArticlesParams,
+  LogFocusSessionBody,
   LogoutMobileSessionResponse,
   SubscriptionPlan,
   UpdateChallengeProgressBody,
@@ -1517,6 +1519,167 @@ export function useListSubscriptionPlans<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListSubscriptionPlansQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Log a completed focus session
+ */
+export const getLogFocusSessionUrl = () => {
+  return `/api/focus-sessions`;
+};
+
+export const logFocusSession = async (
+  logFocusSessionBody: LogFocusSessionBody,
+  options?: RequestInit,
+): Promise<FocusSessionSummary> => {
+  return customFetch<FocusSessionSummary>(getLogFocusSessionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(logFocusSessionBody),
+  });
+};
+
+export const getLogFocusSessionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logFocusSession>>,
+    TError,
+    { data: BodyType<LogFocusSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof logFocusSession>>,
+  TError,
+  { data: BodyType<LogFocusSessionBody> },
+  TContext
+> => {
+  const mutationKey = ["logFocusSession"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof logFocusSession>>,
+    { data: BodyType<LogFocusSessionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return logFocusSession(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LogFocusSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof logFocusSession>>
+>;
+export type LogFocusSessionMutationBody = BodyType<LogFocusSessionBody>;
+export type LogFocusSessionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Log a completed focus session
+ */
+export const useLogFocusSession = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof logFocusSession>>,
+    TError,
+    { data: BodyType<LogFocusSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof logFocusSession>>,
+  TError,
+  { data: BodyType<LogFocusSessionBody> },
+  TContext
+> => {
+  return useMutation(getLogFocusSessionMutationOptions(options));
+};
+
+/**
+ * @summary Get today's focus session stats for the current user
+ */
+export const getGetTodayFocusSessionsUrl = () => {
+  return `/api/focus-sessions/today`;
+};
+
+export const getTodayFocusSessions = async (
+  options?: RequestInit,
+): Promise<FocusSessionSummary> => {
+  return customFetch<FocusSessionSummary>(getGetTodayFocusSessionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTodayFocusSessionsQueryKey = () => {
+  return [`/api/focus-sessions/today`] as const;
+};
+
+export const getGetTodayFocusSessionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTodayFocusSessions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTodayFocusSessions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetTodayFocusSessionsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTodayFocusSessions>>
+  > = ({ signal }) => getTodayFocusSessions({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTodayFocusSessions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTodayFocusSessionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTodayFocusSessions>>
+>;
+export type GetTodayFocusSessionsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get today's focus session stats for the current user
+ */
+
+export function useGetTodayFocusSessions<
+  TData = Awaited<ReturnType<typeof getTodayFocusSessions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getTodayFocusSessions>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTodayFocusSessionsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

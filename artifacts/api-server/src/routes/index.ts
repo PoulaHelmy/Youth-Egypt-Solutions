@@ -7,6 +7,7 @@ import challengesRouter from "./challenges";
 import articlesRouter from "./articles";
 import leaderboardRouter from "./leaderboard";
 import subscriptionsRouter from "./subscriptions";
+import focusSessionsRouter from "./focusSessions";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(challengesRouter);
 router.use(articlesRouter);
 router.use(leaderboardRouter);
 router.use(subscriptionsRouter);
+router.use(focusSessionsRouter);
 
 export default router;

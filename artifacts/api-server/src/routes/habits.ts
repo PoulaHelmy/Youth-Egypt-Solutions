@@ -5,11 +5,12 @@ import { eq, sql, and } from "drizzle-orm";
 import { CreateHabitBody, UpdateHabitBody, GetHabitParams, CompleteHabitParams } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/requireAuth";
 
+type HabitCategory = "focus" | "health" | "social" | "learning" | "mindfulness" | "offline";
+type HabitFrequency = "daily" | "weekly";
+
 const router = Router();
 
-router.use(requireAuth);
-
-router.get("/habits", async (req, res) => {
+router.get("/habits", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.id;
     const habits = await db.select().from(habitsTable).where(eq(habitsTable.userId, userId));
@@ -28,15 +29,16 @@ router.get("/habits", async (req, res) => {
   }
 });
 
-router.post("/habits", async (req, res) => {
+router.post("/habits", requireAuth, async (req, res) => {
   try {
     const parsed = CreateHabitBody.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: parsed.error.flatten() });
+      return;
     }
     const [habit] = await db
       .insert(habitsTable)
-      .values({ ...parsed.data, userId: req.user!.id })
+      .values({ ...parsed.data, userId: req.user!.id, category: parsed.data.category as HabitCategory })
       .returning();
     res.status(201).json({ ...habit, completedToday: false });
   } catch (err) {
@@ -45,14 +47,17 @@ router.post("/habits", async (req, res) => {
   }
 });
 
-router.get("/habits/:id", async (req, res) => {
+router.get("/habits/:id", requireAuth, async (req, res) => {
   try {
     const { id } = GetHabitParams.parse({ id: Number(req.params.id) });
     const [habit] = await db
       .select()
       .from(habitsTable)
       .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
-    if (!habit) return res.status(404).json({ error: "Not found" });
+    if (!habit) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const [completion] = await db
@@ -66,19 +71,29 @@ router.get("/habits/:id", async (req, res) => {
   }
 });
 
-router.put("/habits/:id", async (req, res) => {
+router.put("/habits/:id", requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const parsed = UpdateHabitBody.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ error: parsed.error.flatten() });
+      res.status(400).json({ error: parsed.error.flatten() });
+      return;
     }
+    const { category: rawCategory, frequency: rawFrequency, ...restData } = parsed.data;
+    const setData = {
+      ...restData,
+      ...(rawCategory !== undefined && { category: rawCategory as HabitCategory }),
+      ...(rawFrequency !== undefined && { frequency: rawFrequency as HabitFrequency }),
+    };
     const [habit] = await db
       .update(habitsTable)
-      .set(parsed.data)
+      .set(setData)
       .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)))
       .returning();
-    if (!habit) return res.status(404).json({ error: "Not found" });
+    if (!habit) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     res.json({ ...habit, completedToday: false });
   } catch (err) {
     req.log.error({ err }, "Failed to update habit");
@@ -86,7 +101,7 @@ router.put("/habits/:id", async (req, res) => {
   }
 });
 
-router.delete("/habits/:id", async (req, res) => {
+router.delete("/habits/:id", requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     await db
@@ -99,14 +114,17 @@ router.delete("/habits/:id", async (req, res) => {
   }
 });
 
-router.post("/habits/:id/complete", async (req, res) => {
+router.post("/habits/:id/complete", requireAuth, async (req, res) => {
   try {
     const { id } = CompleteHabitParams.parse({ id: Number(req.params.id) });
     const [habit] = await db
       .select()
       .from(habitsTable)
       .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
-    if (!habit) return res.status(404).json({ error: "Not found" });
+    if (!habit) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     const [completion] = await db
       .insert(habitCompletionsTable)
       .values({ habitId: id })
@@ -122,14 +140,17 @@ router.post("/habits/:id/complete", async (req, res) => {
   }
 });
 
-router.get("/habits/:id/completions", async (req, res) => {
+router.get("/habits/:id/completions", requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const [habit] = await db
       .select()
       .from(habitsTable)
       .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
-    if (!habit) return res.status(404).json({ error: "Not found" });
+    if (!habit) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
     const completions = await db
       .select()
       .from(habitCompletionsTable)
