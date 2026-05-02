@@ -1,0 +1,122 @@
+import { Router } from "express";
+import { db } from "@workspace/db";
+import { habitsTable, habitCompletionsTable } from "@workspace/db";
+import { eq, sql } from "drizzle-orm";
+import { CreateHabitBody, UpdateHabitBody, GetHabitParams, CompleteHabitParams } from "@workspace/api-zod";
+
+const router = Router();
+
+router.get("/habits", async (req, res) => {
+  try {
+    const habits = await db.select().from(habitsTable);
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const completionsToday = await db
+      .select()
+      .from(habitCompletionsTable)
+      .where(sql`${habitCompletionsTable.completedAt} >= ${startOfDay}`);
+    const completedTodayIds = new Set(completionsToday.map((c) => c.habitId));
+    const result = habits.map((h) => ({ ...h, completedToday: completedTodayIds.has(h.id) }));
+    res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list habits");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/habits", async (req, res) => {
+  try {
+    const parsed = CreateHabitBody.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.flatten() });
+    }
+    const [habit] = await db.insert(habitsTable).values(parsed.data).returning();
+    res.status(201).json({ ...habit, completedToday: false });
+  } catch (err) {
+    req.log.error({ err }, "Failed to create habit");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/habits/:id", async (req, res) => {
+  try {
+    const { id } = GetHabitParams.parse({ id: Number(req.params.id) });
+    const [habit] = await db.select().from(habitsTable).where(eq(habitsTable.id, id));
+    if (!habit) return res.status(404).json({ error: "Not found" });
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const [completion] = await db
+      .select()
+      .from(habitCompletionsTable)
+      .where(sql`${habitCompletionsTable.habitId} = ${id} AND ${habitCompletionsTable.completedAt} >= ${startOfDay}`);
+    res.json({ ...habit, completedToday: !!completion });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get habit");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.put("/habits/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const parsed = UpdateHabitBody.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.flatten() });
+    }
+    const [habit] = await db
+      .update(habitsTable)
+      .set(parsed.data)
+      .where(eq(habitsTable.id, id))
+      .returning();
+    if (!habit) return res.status(404).json({ error: "Not found" });
+    res.json({ ...habit, completedToday: false });
+  } catch (err) {
+    req.log.error({ err }, "Failed to update habit");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.delete("/habits/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    await db.delete(habitsTable).where(eq(habitsTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete habit");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.post("/habits/:id/complete", async (req, res) => {
+  try {
+    const { id } = CompleteHabitParams.parse({ id: Number(req.params.id) });
+    const [completion] = await db
+      .insert(habitCompletionsTable)
+      .values({ habitId: id })
+      .returning();
+    await db
+      .update(habitsTable)
+      .set({ streak: sql`${habitsTable.streak} + 1` })
+      .where(eq(habitsTable.id, id));
+    res.json(completion);
+  } catch (err) {
+    req.log.error({ err }, "Failed to complete habit");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/habits/:id/completions", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const completions = await db
+      .select()
+      .from(habitCompletionsTable)
+      .where(eq(habitCompletionsTable.habitId, id));
+    res.json(completions);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list habit completions");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

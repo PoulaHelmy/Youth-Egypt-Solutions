@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Sahwa – صحوة"
+version = "1.0.0"
+id = "artifacts/sahwa"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20129
+
+[services.development]
+run = "pnpm --filter @workspace/sahwa run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sahwa", "run", "build" ]
+publicDir = "artifacts/sahwa/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20129"
+BASE_PATH = "/"

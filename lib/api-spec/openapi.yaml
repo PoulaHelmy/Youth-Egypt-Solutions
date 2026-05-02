@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Sahwa - Brain Rot Recovery SaaS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: habits
+    description: Habit tracking
+  - name: challenges
+    description: Challenges
+  - name: articles
+    description: Awareness content
+  - name: leaderboard
+    description: Community leaderboard
+  - name: dashboard
+    description: Dashboard summary
+  - name: subscriptions
+    description: Subscription plans
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,308 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary for the current user
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /habits:
+    get:
+      operationId: listHabits
+      tags: [habits]
+      summary: List all habits
+      responses:
+        "200":
+          description: List of habits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Habit"
+    post:
+      operationId: createHabit
+      tags: [habits]
+      summary: Create a new habit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHabitBody"
+      responses:
+        "201":
+          description: Created habit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Habit"
+
+  /habits/{id}:
+    get:
+      operationId: getHabit
+      tags: [habits]
+      summary: Get a habit by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Habit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Habit"
+    put:
+      operationId: updateHabit
+      tags: [habits]
+      summary: Update a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateHabitBody"
+      responses:
+        "200":
+          description: Updated habit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Habit"
+    delete:
+      operationId: deleteHabit
+      tags: [habits]
+      summary: Delete a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /habits/{id}/complete:
+    post:
+      operationId: completeHabit
+      tags: [habits]
+      summary: Mark a habit as completed for today
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completion recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HabitCompletion"
+
+  /habits/{id}/completions:
+    get:
+      operationId: listHabitCompletions
+      tags: [habits]
+      summary: List completion history for a habit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HabitCompletion"
+
+  /challenges:
+    get:
+      operationId: listChallenges
+      tags: [challenges]
+      summary: List all available challenges
+      responses:
+        "200":
+          description: Challenges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Challenge"
+
+  /challenges/{id}:
+    get:
+      operationId: getChallenge
+      tags: [challenges]
+      summary: Get a challenge by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Challenge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+
+  /user-challenges:
+    get:
+      operationId: listUserChallenges
+      tags: [challenges]
+      summary: List user's active challenges
+      responses:
+        "200":
+          description: User challenges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserChallenge"
+    post:
+      operationId: joinChallenge
+      tags: [challenges]
+      summary: Join a challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinChallengeBody"
+      responses:
+        "201":
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserChallenge"
+
+  /user-challenges/{id}/progress:
+    put:
+      operationId: updateChallengeProgress
+      tags: [challenges]
+      summary: Update progress on a user challenge
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateChallengeProgressBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserChallenge"
+
+  /articles:
+    get:
+      operationId: listArticles
+      tags: [articles]
+      summary: List awareness articles
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Article"
+
+  /articles/{id}:
+    get:
+      operationId: getArticle
+      tags: [articles]
+      summary: Get article by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get community leaderboard
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /subscriptions/plans:
+    get:
+      operationId: listSubscriptionPlans
+      tags: [subscriptions]
+      summary: List available subscription plans
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubscriptionPlan"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +344,240 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    DashboardSummary:
+      type: object
+      properties:
+        totalHabits:
+          type: integer
+        completedToday:
+          type: integer
+        currentStreak:
+          type: integer
+        activeChallenges:
+          type: integer
+        weeklyCompletionRate:
+          type: number
+        totalPoints:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              description:
+                type: string
+              timestamp:
+                type: string
+            required: [type, description, timestamp]
+      required:
+        - totalHabits
+        - completedToday
+        - currentStreak
+        - activeChallenges
+        - weeklyCompletionRate
+        - totalPoints
+        - recentActivity
+
+    Habit:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: string
+        category:
+          type: string
+          enum: [focus, health, social, learning, mindfulness, offline]
+        frequency:
+          type: string
+          enum: [daily, weekly]
+        targetMinutes:
+          type: integer
+        completedToday:
+          type: boolean
+        streak:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, name, nameAr, category, frequency, completedToday, streak, createdAt]
+
+    CreateHabitBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: string
+        category:
+          type: string
+          enum: [focus, health, social, learning, mindfulness, offline]
+        frequency:
+          type: string
+          enum: [daily, weekly]
+        targetMinutes:
+          type: integer
+      required: [name, nameAr, category, frequency]
+
+    UpdateHabitBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: string
+        category:
+          type: string
+        frequency:
+          type: string
+        targetMinutes:
+          type: integer
+
+    HabitCompletion:
+      type: object
+      properties:
+        id:
+          type: integer
+        habitId:
+          type: integer
+        completedAt:
+          type: string
+      required: [id, habitId, completedAt]
+
+    Challenge:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        titleAr:
+          type: string
+        description:
+          type: string
+        descriptionAr:
+          type: string
+        durationDays:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        category:
+          type: string
+          enum: [focus, health, social, learning, mindfulness, offline]
+        points:
+          type: integer
+        participantsCount:
+          type: integer
+      required: [id, title, titleAr, description, descriptionAr, durationDays, difficulty, category, points, participantsCount]
+
+    UserChallenge:
+      type: object
+      properties:
+        id:
+          type: integer
+        challengeId:
+          type: integer
+        challenge:
+          $ref: "#/components/schemas/Challenge"
+        startedAt:
+          type: string
+        progressDays:
+          type: integer
+        completed:
+          type: boolean
+      required: [id, challengeId, startedAt, progressDays, completed]
+
+    JoinChallengeBody:
+      type: object
+      properties:
+        challengeId:
+          type: integer
+      required: [challengeId]
+
+    UpdateChallengeProgressBody:
+      type: object
+      properties:
+        progressDays:
+          type: integer
+      required: [progressDays]
+
+    Article:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        titleAr:
+          type: string
+        excerpt:
+          type: string
+        excerptAr:
+          type: string
+        content:
+          type: string
+        contentAr:
+          type: string
+        category:
+          type: string
+          enum: [awareness, tips, science, success_stories]
+        readingMinutes:
+          type: integer
+        publishedAt:
+          type: string
+        imageUrl:
+          type: string
+      required: [id, title, titleAr, excerpt, excerptAr, category, readingMinutes, publishedAt]
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        displayName:
+          type: string
+        totalPoints:
+          type: integer
+        currentStreak:
+          type: integer
+        completedChallenges:
+          type: integer
+        avatarUrl:
+          type: string
+      required: [rank, userId, displayName, totalPoints, currentStreak, completedChallenges]
+
+    SubscriptionPlan:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        nameAr:
+          type: string
+        price:
+          type: number
+        currency:
+          type: string
+        billingPeriod:
+          type: string
+          enum: [monthly, yearly]
+        features:
+          type: array
+          items:
+            type: string
+        featuresAr:
+          type: array
+          items:
+            type: string
+        popular:
+          type: boolean
+      required: [id, name, nameAr, price, currency, billingPeriod, features, featuresAr, popular]
