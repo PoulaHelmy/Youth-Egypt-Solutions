@@ -84,6 +84,7 @@ async function upsertUser(claims: Record<string, unknown>) {
 }
 
 router.get("/auth/user", (req: Request, res: Response) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate");
   res.json(
     GetCurrentAuthUserResponse.parse({
       user: req.isAuthenticated() ? req.user : null,
@@ -215,8 +216,8 @@ router.get("/dev-login", async (req: Request, res: Response) => {
   const sid = await createSession(sessionData);
   setSessionCookie(res, sid);
 
-  const returnTo = getSafeReturnTo(req.query.returnTo);
-  res.redirect(returnTo || "/dashboard");
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true });
 });
 
 router.get("/logout", async (req: Request, res: Response) => {

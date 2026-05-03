@@ -20,8 +20,9 @@ export default function Login() {
     window.location.href = "/api/login?returnTo=/dashboard";
   }
 
-  function handleDevLogin() {
-    window.location.href = "/api/dev-login?returnTo=/dashboard";
+  async function handleDevLogin() {
+    await fetch("/api/dev-login", { credentials: "include", cache: "no-store" });
+    window.location.href = "/dashboard";
   }
 
   if (isLoading) {
