@@ -3,17 +3,17 @@ import { db } from "@workspace/db";
 import { habitsTable, habitCompletionsTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
 import { CreateHabitBody, UpdateHabitBody, GetHabitParams, CompleteHabitParams } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/requireAuth";
 
 type HabitCategory = "focus" | "health" | "social" | "learning" | "mindfulness" | "offline";
 type HabitFrequency = "daily" | "weekly";
 
+const GUEST_USER_ID = "guest-user";
+
 const router = Router();
 
-router.get("/habits", requireAuth, async (req, res) => {
+router.get("/habits", async (req, res) => {
   try {
-    const userId = req.user!.id;
-    const habits = await db.select().from(habitsTable).where(eq(habitsTable.userId, userId));
+    const habits = await db.select().from(habitsTable).where(eq(habitsTable.userId, GUEST_USER_ID));
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const completionsToday = await db
@@ -29,7 +29,7 @@ router.get("/habits", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/habits", requireAuth, async (req, res) => {
+router.post("/habits", async (req, res) => {
   try {
     const parsed = CreateHabitBody.safeParse(req.body);
     if (!parsed.success) {
@@ -38,7 +38,7 @@ router.post("/habits", requireAuth, async (req, res) => {
     }
     const [habit] = await db
       .insert(habitsTable)
-      .values({ ...parsed.data, userId: req.user!.id, category: parsed.data.category as HabitCategory })
+      .values({ ...parsed.data, userId: GUEST_USER_ID, category: parsed.data.category as HabitCategory })
       .returning();
     res.status(201).json({ ...habit, completedToday: false });
   } catch (err) {
@@ -47,13 +47,13 @@ router.post("/habits", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/habits/:id", requireAuth, async (req, res) => {
+router.get("/habits/:id", async (req, res) => {
   try {
     const { id } = GetHabitParams.parse({ id: Number(req.params.id) });
     const [habit] = await db
       .select()
       .from(habitsTable)
-      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
+      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, GUEST_USER_ID)));
     if (!habit) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -71,7 +71,7 @@ router.get("/habits/:id", requireAuth, async (req, res) => {
   }
 });
 
-router.put("/habits/:id", requireAuth, async (req, res) => {
+router.put("/habits/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const parsed = UpdateHabitBody.safeParse(req.body);
@@ -88,7 +88,7 @@ router.put("/habits/:id", requireAuth, async (req, res) => {
     const [habit] = await db
       .update(habitsTable)
       .set(setData)
-      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)))
+      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, GUEST_USER_ID)))
       .returning();
     if (!habit) {
       res.status(404).json({ error: "Not found" });
@@ -101,12 +101,12 @@ router.put("/habits/:id", requireAuth, async (req, res) => {
   }
 });
 
-router.delete("/habits/:id", requireAuth, async (req, res) => {
+router.delete("/habits/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     await db
       .delete(habitsTable)
-      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
+      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, GUEST_USER_ID)));
     res.status(204).send();
   } catch (err) {
     req.log.error({ err }, "Failed to delete habit");
@@ -114,13 +114,13 @@ router.delete("/habits/:id", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/habits/:id/complete", requireAuth, async (req, res) => {
+router.post("/habits/:id/complete", async (req, res) => {
   try {
     const { id } = CompleteHabitParams.parse({ id: Number(req.params.id) });
     const [habit] = await db
       .select()
       .from(habitsTable)
-      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
+      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, GUEST_USER_ID)));
     if (!habit) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -140,13 +140,13 @@ router.post("/habits/:id/complete", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/habits/:id/completions", requireAuth, async (req, res) => {
+router.get("/habits/:id/completions", async (req, res) => {
   try {
     const id = Number(req.params.id);
     const [habit] = await db
       .select()
       .from(habitsTable)
-      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, req.user!.id)));
+      .where(and(eq(habitsTable.id, id), eq(habitsTable.userId, GUEST_USER_ID)));
     if (!habit) {
       res.status(404).json({ error: "Not found" });
       return;

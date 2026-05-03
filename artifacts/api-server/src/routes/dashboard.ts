@@ -2,35 +2,28 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { habitsTable, habitCompletionsTable, userChallengesTable } from "@workspace/db";
 import { eq, sql, and } from "drizzle-orm";
-import { requireAuth } from "../middlewares/requireAuth";
+
+const GUEST_USER_ID = "guest-user";
 
 const router = Router();
 
-router.get("/dashboard/summary", requireAuth, async (req, res) => {
+router.get("/dashboard/summary", async (req, res) => {
   try {
-    const userId = req.user!.id;
     const now = new Date();
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     const [habits, completionsToday, activeChallenges] = await Promise.all([
-      db.select().from(habitsTable).where(eq(habitsTable.userId, userId)),
-      db
-        .select()
-        .from(habitCompletionsTable)
-        .where(sql`${habitCompletionsTable.completedAt} >= ${startOfDay}`),
-      db
-        .select()
-        .from(userChallengesTable)
-        .where(and(
-          eq(userChallengesTable.userId, userId),
-          eq(userChallengesTable.completed, false),
-        )),
+      db.select().from(habitsTable).where(eq(habitsTable.userId, GUEST_USER_ID)),
+      db.select().from(habitCompletionsTable).where(sql`${habitCompletionsTable.completedAt} >= ${startOfDay}`),
+      db.select().from(userChallengesTable).where(and(
+        eq(userChallengesTable.userId, GUEST_USER_ID),
+        eq(userChallengesTable.completed, false),
+      )),
     ]);
 
     const habitIds = new Set(habits.map((h) => h.id));
     const completionsTodayMine = completionsToday.filter((c) => habitIds.has(c.habitId));
 
-    // Weekly breakdown — last 7 days
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const weeklyBreakdown: { day: string; val: number }[] = [];
 
@@ -46,10 +39,7 @@ router.get("/dashboard/summary", requireAuth, async (req, res) => {
         .from(habitCompletionsTable)
         .where(sql`${habitCompletionsTable.completedAt} >= ${dayStart} AND ${habitCompletionsTable.completedAt} <= ${dayEnd} AND ${habitCompletionsTable.habitId} = ANY(ARRAY[${sql.raw(habits.map((h) => h.id).join(",") || "0")}]::int[])`);
 
-      weeklyBreakdown.push({
-        day: DAYS[dayStart.getDay()],
-        val: dayCompletions.length,
-      });
+      weeklyBreakdown.push({ day: DAYS[dayStart.getDay()], val: dayCompletions.length });
     }
 
     const totalHabits = habits.length;

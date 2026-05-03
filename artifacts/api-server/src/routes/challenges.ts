@@ -8,7 +8,8 @@ import {
   UpdateChallengeProgressBody,
   UpdateChallengeProgressParams,
 } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/requireAuth";
+
+const GUEST_USER_ID = "guest-user";
 
 const router = Router();
 
@@ -37,13 +38,12 @@ router.get("/challenges/:id", async (req, res) => {
   }
 });
 
-router.get("/user-challenges", requireAuth, async (req, res) => {
+router.get("/user-challenges", async (req, res) => {
   try {
-    const userId = req.user!.id;
     const userChallenges = await db
       .select()
       .from(userChallengesTable)
-      .where(eq(userChallengesTable.userId, userId));
+      .where(eq(userChallengesTable.userId, GUEST_USER_ID));
     const result = await Promise.all(
       userChallenges.map(async (uc) => {
         const [challenge] = await db
@@ -60,7 +60,7 @@ router.get("/user-challenges", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/user-challenges", requireAuth, async (req, res) => {
+router.post("/user-challenges", async (req, res) => {
   try {
     const parsed = JoinChallengeBody.safeParse(req.body);
     if (!parsed.success) {
@@ -68,10 +68,9 @@ router.post("/user-challenges", requireAuth, async (req, res) => {
       return;
     }
     const { challengeId } = parsed.data;
-    const userId = req.user!.id;
     const [userChallenge] = await db
       .insert(userChallengesTable)
-      .values({ challengeId, userId })
+      .values({ challengeId, userId: GUEST_USER_ID })
       .returning();
     await db
       .update(challengesTable)
@@ -88,7 +87,7 @@ router.post("/user-challenges", requireAuth, async (req, res) => {
   }
 });
 
-router.put("/user-challenges/:id/progress", requireAuth, async (req, res) => {
+router.put("/user-challenges/:id/progress", async (req, res) => {
   try {
     const { id } = UpdateChallengeProgressParams.parse({ id: Number(req.params.id) });
     const parsed = UpdateChallengeProgressBody.safeParse(req.body);
@@ -100,18 +99,16 @@ router.put("/user-challenges/:id/progress", requireAuth, async (req, res) => {
     const [existing] = await db
       .select()
       .from(userChallengesTable)
-      .where(and(eq(userChallengesTable.id, id), eq(userChallengesTable.userId, req.user!.id)));
+      .where(and(eq(userChallengesTable.id, id), eq(userChallengesTable.userId, GUEST_USER_ID)));
     if (!existing) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-
     const [challenge] = await db
       .select()
       .from(challengesTable)
       .where(eq(challengesTable.id, existing.challengeId));
     const completed = challenge ? progressDays >= challenge.durationDays : false;
-
     const [updated] = await db
       .update(userChallengesTable)
       .set({ progressDays, completed })

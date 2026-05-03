@@ -1,9 +1,8 @@
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
-import { useAuth } from "@workspace/replit-auth-web";
 import {
-  LayoutDashboard, Target, Zap, BookOpen, Trophy, Timer, CreditCard, Menu, X, TrendingUp, LogOut, LogIn,
+  LayoutDashboard, Target, Zap, BookOpen, Trophy, Timer, CreditCard, Menu, X, TrendingUp,
 } from "lucide-react";
 
 const NAV = [
@@ -53,83 +52,24 @@ function NavItem({ href, icon: Icon, en, ar, color, onClick }: typeof NAV[0] & {
   );
 }
 
-function UserFooter({ onClose }: { onClose?: () => void }) {
-  const { user, isLoading, isAuthenticated, login, logout } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="px-3 py-4 border-t border-white/5">
-        <div className="h-10 rounded-xl bg-white/5 animate-pulse" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="px-3 py-4 border-t border-white/5 space-y-2">
-        <motion.button
-          whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
-          onClick={() => { onClose?.(); login(); }}
-          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#FF3B30]/15 hover:bg-[#FF3B30]/20 border border-[#FF3B30]/20 transition-colors"
-        >
-          <LogIn className="w-3.5 h-3.5 text-[#FF3B30]" />
-          <div className="text-left">
-            <p className="text-xs font-black text-[#FF3B30]">Sign In / Sign Up</p>
-            <p className="text-[10px] font-bold text-[#FF3B30]/50" dir="rtl">سجّل دخول أو حساب جديد</p>
-          </div>
-        </motion.button>
-      </div>
-    );
-  }
-
-  const displayName = user?.firstName
-    ? `${user.firstName}${user.lastName ? ` ${user.lastName}` : ""}`
-    : (user?.email?.split("@")[0] ?? "Sahwa User");
-
-  const initials = displayName.split(" ").map((w) => w[0]?.toUpperCase()).slice(0, 2).join("");
-
+function SidebarFooter() {
   return (
-    <div className="px-3 py-4 border-t border-white/5 space-y-2">
-      {/* User row */}
-      <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/4">
-        {user?.profileImageUrl ? (
-          <img src={user.profileImageUrl} alt={displayName} className="w-7 h-7 rounded-full object-cover border border-white/10" />
-        ) : (
-          <div className="w-7 h-7 rounded-full bg-[#FF3B30]/80 flex items-center justify-center text-white text-[10px] font-black shrink-0">
-            {initials}
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-black text-white truncate">{displayName}</p>
-          {user?.email && <p className="text-[10px] font-bold text-white/30 truncate">{user.email}</p>}
-        </div>
-        <motion.button
-          whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}
-          onClick={() => { onClose?.(); logout(); }}
-          className="p-1.5 rounded-lg hover:bg-white/8 text-white/25 hover:text-white/60 transition-colors shrink-0"
-          title="Sign out"
+    <div className="px-3 py-4 border-t border-white/5">
+      <Link href="/pricing">
+        <motion.div
+          whileHover={{ scale: 1.02 }}
+          className="rounded-xl bg-gradient-to-br from-primary/20 to-violet-900/20 border border-primary/20 p-3.5 space-y-2 cursor-pointer"
         >
-          <LogOut className="w-3 h-3" />
-        </motion.button>
-      </div>
-
-      {/* Upgrade card */}
-      <motion.div whileHover={{ scale: 1.02 }}
-        className="rounded-xl bg-gradient-to-br from-primary/20 to-violet-900/20 border border-primary/20 p-3.5 space-y-2"
-      >
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-3.5 h-3.5 text-primary" />
-          <span className="text-xs font-black text-primary uppercase tracking-wider">Free Plan</span>
-        </div>
-        <p className="text-xs text-muted-foreground leading-relaxed">Unlock the full Sahwa experience</p>
-        <Link href="/pricing" onClick={onClose}>
-          <motion.button whileTap={{ scale: 0.97 }}
-            className="w-full text-xs font-black bg-primary text-primary-foreground rounded-lg py-2 hover:bg-primary/90 transition-colors mt-1 shadow-md shadow-primary/20"
-          >
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-black text-primary uppercase tracking-wider">Sahwa Pro</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">Unlock the full experience</p>
+          <div className="w-full text-xs font-black bg-primary text-primary-foreground rounded-lg py-2 text-center shadow-md shadow-primary/20 mt-1">
             Upgrade · ترقية
-          </motion.button>
-        </Link>
-      </motion.div>
+          </div>
+        </motion.div>
+      </Link>
     </div>
   );
 }
@@ -162,7 +102,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
         ))}
       </nav>
 
-      <UserFooter onClose={onClose} />
+      <SidebarFooter />
     </div>
   );
 }

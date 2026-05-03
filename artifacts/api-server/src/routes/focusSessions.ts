@@ -3,7 +3,8 @@ import { db } from "@workspace/db";
 import { focusSessionsTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { LogFocusSessionBody } from "@workspace/api-zod";
-import { requireAuth } from "../middlewares/requireAuth";
+
+const GUEST_USER_ID = "guest-user";
 
 const router = Router();
 
@@ -20,9 +21,9 @@ async function getTodayStats(userId: string) {
   };
 }
 
-router.get("/focus-sessions/today", requireAuth, async (req, res) => {
+router.get("/focus-sessions/today", async (req, res) => {
   try {
-    const stats = await getTodayStats(req.user!.id);
+    const stats = await getTodayStats(GUEST_USER_ID);
     res.json(stats);
   } catch (err) {
     req.log.error({ err }, "Failed to get today's focus sessions");
@@ -30,7 +31,7 @@ router.get("/focus-sessions/today", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/focus-sessions", requireAuth, async (req, res) => {
+router.post("/focus-sessions", async (req, res) => {
   try {
     const parsed = LogFocusSessionBody.safeParse(req.body);
     if (!parsed.success) {
@@ -38,10 +39,10 @@ router.post("/focus-sessions", requireAuth, async (req, res) => {
       return;
     }
     await db.insert(focusSessionsTable).values({
-      userId: req.user!.id,
+      userId: GUEST_USER_ID,
       durationMinutes: parsed.data.durationMinutes,
     });
-    const stats = await getTodayStats(req.user!.id);
+    const stats = await getTodayStats(GUEST_USER_ID);
     res.status(201).json(stats);
   } catch (err) {
     req.log.error({ err }, "Failed to log focus session");

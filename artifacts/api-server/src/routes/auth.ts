@@ -83,13 +83,9 @@ async function upsertUser(claims: Record<string, unknown>) {
   return user;
 }
 
-router.get("/auth/user", (req: Request, res: Response) => {
+router.get("/auth/user", (_req: Request, res: Response) => {
   res.set("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.json(
-    GetCurrentAuthUserResponse.parse({
-      user: req.isAuthenticated() ? req.user : null,
-    }),
-  );
+  res.json(GetCurrentAuthUserResponse.parse({ user: null }));
 });
 
 router.get("/login", async (req: Request, res: Response) => {
