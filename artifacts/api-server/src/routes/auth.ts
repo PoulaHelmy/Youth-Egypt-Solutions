@@ -183,6 +183,42 @@ router.get("/callback", async (req: Request, res: Response) => {
   res.redirect(returnTo);
 });
 
+router.get("/dev-login", async (req: Request, res: Response) => {
+  if (process.env.NODE_ENV === "production") {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+
+  const fakeUser = {
+    id: "dev-user-001",
+    email: "dev@sahwa.app",
+    firstName: "Dev",
+    lastName: "User",
+    profileImageUrl: null,
+  };
+
+  await db
+    .insert(usersTable)
+    .values(fakeUser)
+    .onConflictDoUpdate({
+      target: usersTable.id,
+      set: { ...fakeUser, updatedAt: new Date() },
+    });
+
+  const sessionData: SessionData = {
+    user: fakeUser,
+    access_token: "dev-token",
+    refresh_token: undefined,
+    expires_at: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
+  };
+
+  const sid = await createSession(sessionData);
+  setSessionCookie(res, sid);
+
+  const returnTo = getSafeReturnTo(req.query.returnTo);
+  res.redirect(returnTo || "/dashboard");
+});
+
 router.get("/logout", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const origin = getOrigin(req);
