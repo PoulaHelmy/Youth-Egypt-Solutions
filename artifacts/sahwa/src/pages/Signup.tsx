@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
 import { ArrowRight } from "lucide-react";
 
@@ -14,13 +14,17 @@ const PERKS = [
 
 export default function Signup() {
   const { login, isAuthenticated, isLoading } = useAuth();
-  const [, navigate] = useLocation();
+  const [redirectToDashboard, setRedirectToDashboard] = useState(false);
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      navigate("/dashboard");
+      setRedirectToDashboard(true);
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [isAuthenticated, isLoading]);
+
+  if (redirectToDashboard || (!isLoading && isAuthenticated)) {
+    return <Redirect to="/dashboard" />;
+  }
 
   if (isLoading) {
     return (
@@ -32,15 +36,12 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center px-5 py-10 relative overflow-hidden">
-      {/* Grid */}
       <div className="absolute inset-0 opacity-[0.03]"
         style={{ backgroundImage: "linear-gradient(white 1px,transparent 1px),linear-gradient(90deg,white 1px,transparent 1px)", backgroundSize: "60px 60px" }} />
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none"
         style={{ background: "radial-gradient(circle, rgba(255,59,48,0.05) 0%, transparent 70%)" }} />
 
       <div className="relative w-full max-w-md space-y-10">
-
-        {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 w-fit">
           <div className="flex flex-col w-2 overflow-hidden rounded-[2px] gap-[2px]">
             <div className="h-[4px] w-full bg-[#CE1126]" />
@@ -54,16 +55,12 @@ export default function Signup() {
 
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="space-y-8">
-
-          {/* Headline */}
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-[10px] font-black text-[#FF3B30] uppercase tracking-[0.3em] mb-3">
               <div className="w-1.5 h-1.5 rounded-full bg-[#FF3B30] animate-pulse" />
               Free forever · مجاناً للأبد
             </div>
-            <h1 className="text-4xl font-black leading-tight tracking-tight">
-              Start your awakening.
-            </h1>
+            <h1 className="text-4xl font-black leading-tight tracking-tight">Start your awakening.</h1>
             <p className="text-3xl font-black leading-tight" style={{ fontFamily: "var(--font-arabic)", color: "rgba(255,255,255,0.3)" }} dir="rtl">
               ابدأ صحوتك النهارده.
             </p>
@@ -75,7 +72,6 @@ export default function Signup() {
             </p>
           </div>
 
-          {/* Perks */}
           <div className="space-y-2">
             {PERKS.map((p) => (
               <div key={p.en} className="flex items-center gap-3 text-sm">
@@ -86,7 +82,6 @@ export default function Signup() {
             ))}
           </div>
 
-          {/* CTA */}
           <motion.button
             whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
             onClick={() => login("/dashboard")}
