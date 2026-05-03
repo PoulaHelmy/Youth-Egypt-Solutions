@@ -1,10 +1,26 @@
+import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
 import { ArrowRight } from "lucide-react";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading } = useAuth();
+  const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      navigate("/dashboard");
+    }
+  }, [isAuthenticated, isLoading, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-[#FF3B30]/30 border-t-[#FF3B30] animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white flex items-center justify-center px-5 relative overflow-hidden">
@@ -51,7 +67,7 @@ export default function Login() {
           {/* CTA */}
           <motion.button
             whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}
-            onClick={login}
+            onClick={() => login("/dashboard")}
             className="group w-full h-14 rounded-full bg-[#FF3B30] text-white font-black text-base shadow-[0_0_40px_rgba(255,59,48,0.35)] hover:shadow-[0_0_60px_rgba(255,59,48,0.55)] transition-all flex items-center justify-center gap-3"
           >
             Continue to Sahwa
@@ -59,7 +75,7 @@ export default function Login() {
           </motion.button>
 
           <p className="text-[11px] text-white/15 font-bold text-center">
-            Secure sign-in · لا كلمة مرور مطلوبة · No password needed
+            Secure sign-in via Replit · لا كلمة مرور مطلوبة · No password needed
           </p>
         </motion.div>
 
